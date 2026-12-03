@@ -69,10 +69,12 @@ Dependabot (`.github/dependabot.yml`) checks the npm packages and the GitHub Act
 - Dependencies use a `^` range, and the lockfile fixes the version that is installed. Two are pinned to an exact version, each for a reason:
   - `@hey-api/openapi-ts` is a 0.x package, where a minor release can change the generated code, and decision 0004 was checked against the pinned version, including the TypeScript versions it works with.
   - `esbuild` is a 0.x package too, and `allowScripts` in `package.json` names the exact version it approves, so a range would stop approving it. The Dependabot pull request that bumps it changes `allowScripts` to the same version.
+- `spec-driven-test-client`, the typed client of the end-to-end tests, is a 0.x package that keeps a `^` range, which takes its patch releases only.
 - `vitest` and `@vitest/coverage-v8` are one group in `dependabot.yml`, because each release of the coverage provider needs exactly the same version of `vitest`. A bump of one without the other fails to install.
 - Before merging a dependency pull request, the reviewer:
   - for a pinned package, reads the decision record that names it (0004 for the generator), including the versions it was checked against;
   - for `@aws-lambda-powertools/logger` and `@launchdarkly/node-server-sdk`, reads the Node.js support that decisions 0010 and 0011 checked, and checks it again when the Lambda runtime moves to a newer Node.js;
+  - for `spec-driven-test-client`, knows that CI only typechecks the end-to-end tests against it and calls no deployed stage, so a new version is not seen to work until someone runs `npm run test:e2e` against `dev`;
   - runs the seven commands under [Pull requests](#pull-requests). CI runs them too, and the reviewer reads the result.
 - A grouped pull request holds many packages, so the reviewer reads the list of packages in it.
 - TypeScript stays on 6.x (decision 0004), and the `ignore` rule in `dependabot.yml` keeps Dependabot from proposing 7. It names when to remove the rule.
