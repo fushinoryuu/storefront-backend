@@ -6,7 +6,7 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             // Every source file counts, also one that no test imports, so a file with no test shows as 0% and not as missing.
-            include: ['infra/**/*.ts', 'packages/*/src/**/*.ts', 'services/*/src/**/*.ts', 'scripts/**/*.ts'],
+            include: ['infra/**/*.ts', 'packages/*/src/**/*.ts', 'services/*/src/**/*.ts', 'scripts/**/*.ts', 'tests/e2e/support/**/*.ts'],
             exclude: ['**/test/**', '**/*.test.ts', '**/node_modules/**', '**/cdk.out/**'],
             // The summary is for the log, the HTML report is for reading line by line, and lcov is the format other tools read.
             reporter: ['text-summary', 'html', 'lcov', 'json-summary'],
