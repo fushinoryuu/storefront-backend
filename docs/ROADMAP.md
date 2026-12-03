@@ -162,7 +162,8 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 - [x] The constructs documented in `docs/platform.md`, with a usage example each and the results of the checks in `dev`
 - [ ] Dependabot version updates and security alerts
   - [x] Done: the configuration for npm and GitHub Actions, the conventions for its pull requests, and the lockfile updates an update can fix
-  - [ ] Remaining: the first run and its CI check, and the alerts open on the first day, each fixed or dismissed with a reason
+  - [x] Done: npm pull requests have opened and passed CI, and none proposed TypeScript 7
+  - [ ] Remaining: a pull request for the GitHub Actions, and the alerts open on the first day, each fixed or dismissed with a reason
 
 ### Phase 2: Customers (Aurora)
 
@@ -191,6 +192,8 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 - [ ] Shipment lifecycle with a configurable simulated carrier
 - [ ] Read API and a protected simulation endpoint, gated by a feature flag
 - [ ] Event contracts and versioning
+  - [x] Done: the event envelope, the schemas, the versioning rule and the changelog (`packages/events`)
+  - [ ] Remaining: the JSON Schema files, and the contract tests (Phase 5)
 - [ ] Implement against the draft spec and release it as v1.0.0
 
 ### Phase 5: Integration and contracts
@@ -206,13 +209,19 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 
 - [ ] CI/CD with OIDC, PR runs deploy to `dev` and tear down, a merge to `main` deploys `prod` (optionally behind an approval), and a deploy-test-destroy mode that leaves `prod` and its database alone (the pull request run comes first, in slice E)
 - [ ] Dashboards, alarms, tracing
+  - [x] Done: the alarms of the APIs, functions, event consumer construct and orders table, and X-Ray on the functions
+  - [ ] Remaining: dashboards, the other alarms, tracing on the APIs, saved log queries, the canary and the business metrics
 - [ ] Security and cost review, teardown tested
+  - [x] Done: `Platform` and `Orders` of `dev` destroyed, redeployed and destroyed again, with nothing left (`docs/services/orders.md`)
+  - [ ] Remaining: the security review, the cost review, and the full teardown
 - [ ] Runbooks
 
 ### Phase 7: Polish
 
 - [ ] README, diagrams, demo, measured results
 - [ ] Repo hygiene
+  - [x] Done: the license, the repository description and topics, and the secret scan on every push
+  - [ ] Remaining: the rest of the repo hygiene task of Phase 7
 - [ ] Resume bullets and interview answers
 
 ## Hand-off to the library project
@@ -227,6 +236,6 @@ The library project needs from this one:
 - The LaunchDarkly project, environment keys and flag keys, but not flag state. The backend exposes no flag state, so the library reads flags from LaunchDarkly itself with a personal API token that has the built-in Reader role.
 - The planned v1.1.0 (non-breaking) spec change and the real `/v2` (breaking changes) served next to `/v1`, so the library demo can be rehearsed. `docs/spec-change-notes.md` has the exact edits.
 
-The library repository exists. It generates its clients with hey-api `openapi-ts`, names each spec's version after the bundle file, and raises spec problems as bug tickets in this project's Jira project (BEP). The library client check in Phase 0.5 can run as soon as the drafts exist. This repo's integration tests will use the library's published package, as a dev dependency, once it is ready.
+The library repository exists. It generates its clients with hey-api `openapi-ts`, names each spec's version after the bundle file, and raises spec problems as bug tickets in this project's Jira project (BEP). The library client check in Phase 0.5 can run as soon as the drafts exist. This repo's end-to-end tests use the library's published package, as a dev dependency (Phase 5).
 
 The library roadmap's Phase 1 describes one demo API with an optional second service. With three services available here, you can update that doc to use all three as the multi-service example.

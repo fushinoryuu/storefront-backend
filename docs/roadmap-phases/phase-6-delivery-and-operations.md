@@ -35,11 +35,11 @@ Extend the Phase 0 workflow so every pull request runs:
   - [ ] Remaining: PostgreSQL.
 - [ ] CDK template tests with cdk-nag, and `cdk synth` for both stages.
   - [x] Done: `cdk synth` for both stages with cdk-nag, which fails on a finding that is not acknowledged, and template tests for the stacks and the constructs that exist.
-  - [ ] Remaining: template tests for the rest of `ServiceApi` and the service stacks, as they are built.
+  - [ ] Remaining: template tests for the stacks that are not built yet (database, customers, shipping).
 - [ ] `cdk diff` against `dev`, posted as a pull request comment, so infrastructure changes are reviewed like code. This needs read-only AWS access through the OIDC role.
 - [ ] OpenAPI lint and bundle (in CI since Phase 0), plus the spec-based response validation and conformance tests, so any drift between an `openapi.yaml` and its implementation fails the build (decision 0004).
-  - [x] Done: the OpenAPI lint and the bundle check.
-  - [ ] Remaining: the spec-based response validation and conformance tests.
+  - [x] Done: the OpenAPI lint and the bundle check, and the handler tests of orders, which check responses against the schemas generated from its spec.
+  - [ ] Remaining: the same for customers and shipping, and the conformance tests.
 - [ ] Event schema compatibility check.
 - [ ] A dependency vulnerability scan.
 
@@ -63,7 +63,7 @@ Extend the Phase 0 workflow so every pull request runs:
 - [ ] Pull request runs use a database schema named from the Jira ticket key in the branch name. `prod` uses the `main` schema, which is never dropped.
 - [ ] The teardown step runs even when the tests fail or the job is cancelled. It first cleans the PR's schema through the Flyway runner, because the runner is destroyed with its stack, then destroys an explicit list of the `dev` per-run stacks. It never touches the `prod` stage, the database stack or the `main` schema.
 - [ ] A scheduled cleanup job that finds per-run stacks older than a few hours and destroys them, and drops stale PR schemas through the Data API, so a failed teardown does not keep costing money. The same schema cleanup runs when a pull request closes.
-- [ ] The integration tests in this repo, which use the library's generated clients once the library is ready (Phase 5), run in the deploy-test-destroy flow like every other test. The library is installed as a dev dependency from its published package, so the workflow does not check out the library repository. The tests run in this repository's concurrency group and use this repository's `dev` stacks and `dev` LaunchDarkly environment.
+- [ ] The integration tests in this repo, which use the library's generated clients (Phase 5), run in the deploy-test-destroy flow like every other test. The library is installed as a dev dependency from its published package, so the workflow does not check out the library repository. The tests run in this repository's concurrency group and use this repository's `dev` stacks and `dev` LaunchDarkly environment.
 - [ ] Rollback approach documented: CloudFormation rolls back failed deployments automatically, and for a bad but successful deployment you redeploy the previous commit. Note Lambda versions and aliases as a stretch for traffic shifting.
 - [ ] Alternative: CDK Pipelines instead of GitHub Actions. Record which you chose and why.
 
@@ -76,7 +76,11 @@ Extend the Phase 0 workflow so every pull request runs:
 
 - [ ] **Dashboards** (CDK `Dashboard`): one per service plus an overview. Include API request count, 4xx and 5xx, latency (p50 and p95), Lambda errors, throttles, duration, concurrent executions, DynamoDB throttles and consumed capacity, queue depth and age of oldest message, DLQ depth, workflow failures, Aurora ACU and connections and whether the cluster is paused.
 - [ ] **Alarms** to the SNS topic, with thresholds chosen and written down: API 5xx rate, p95 latency, Lambda error rate, any message in a DLQ, oldest message age, Pipes failures, workflow failures, database connection saturation.
+  - [x] Done: the API alarms (5xx, 4xx, p95 latency), the function alarms (errors, throttles, duration), the dead-letter queue and oldest message alarms of `EventConsumer`, and the throttle and system error alarms of the orders table, all to the topic.
+  - [ ] Remaining: Pipes, workflow and database alarms, and a review of the thresholds, which are starting points.
 - [ ] **Tracing:** X-Ray enabled on APIs, functions, and the state machine, with correlation ids searchable in logs.
+  - [x] Done: X-Ray on every function of `ServiceFunction`, and the correlation id on every log line of the shared logger.
+  - [ ] Remaining: tracing on the APIs and the state machine.
 - [ ] **Log queries:** saved CloudWatch Logs Insights queries for "follow one correlation id across services" and "errors in the last hour".
 - [ ] **Synthetic check:** a scheduled canary or a scheduled workflow that calls `GET /v0/version` and one authenticated read on each service, and alarms on failure. Keep it from holding the database awake (use the version and health endpoints that do not touch it, plus a rare readiness check).
 - [ ] **Custom business metrics** emitted in the embedded metric format: orders placed, orders cancelled, shipment lag.
@@ -101,6 +105,8 @@ Write `docs/security.md` with findings and fixes.
 - [ ] Verify that Aurora actually pauses when idle. Check the capacity metric over a quiet period, and find anything that holds it awake (probes, canaries, open connections, a proxy). The persistent cluster makes this checkable over days, and a run should be followed by a pause after the auto-pause delay.
 - [ ] Check for forgotten resources: log groups without retention, unused snapshots, idle queues, orphaned secrets.
 - [ ] Write and test the teardown procedure: the `cdk destroy` order, what survives destroy, and how to confirm the account is clean. Run the per-run teardown once for real on `dev` and redeploy. Cover both the per-run teardown, which leaves `prod` and the shared database alone, and the full teardown, which destroys the database stack that `prod` owns and so takes `prod` down until it is redeployed.
+  - [x] Done: the destroy order and what survives are in `docs/cost.md`. `Platform` and `Orders` of `dev` were destroyed, redeployed from nothing and destroyed again on 2026-12-03, with a check that nothing was left (`docs/services/orders.md`).
+  - [ ] Remaining: the steps that confirm the account is clean, written down, and the full teardown with the database stack.
 - [ ] A short summary of what costs money when idle and what only costs money when used.
 
 ### 8. Runbooks

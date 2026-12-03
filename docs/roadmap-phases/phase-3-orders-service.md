@@ -147,7 +147,7 @@ The change in the table is the source of truth, and events are derived from it, 
   - [x] Done: the stream, the indexes, the API key on every protected method, the table grants of each function, the alarms and nothing retained, in both stages.
   - [ ] Remaining: the pipe filter pattern and the DLQ (slice C).
 - [ ] **Deployed checks:** place an order in `dev` and see the `OrderPlaced` event arrive (for example by a temporary rule that logs it, or the shipping service in Phase 4).
-  - [x] Done: an order was placed in `dev` and read back, a repeated key answered with the same order, and the refused requests were seen (`docs/services/orders.md`).
+  - [x] Done: an order was placed in `dev` and read back, a repeated key answered with the same order, and the refused requests were seen, by hand and then by the end-to-end suite (`tests/e2e/orders.e2e.ts`, `docs/services/orders.md`).
   - [ ] Remaining: the `OrderPlaced` event (slice C).
 
 ## Acceptance criteria

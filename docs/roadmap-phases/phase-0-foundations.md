@@ -69,7 +69,8 @@ Set up the repo and the AWS environment, put cost guardrails in place before any
 - [x] A `stages.ts` file holds a typed config per stage: stack name prefix, removal policy, log retention, Aurora capacity settings, simulated carrier timings and alarm recipients.
 - [ ] `dev`: where pull request runs deploy, test and tear down. Everything is destroyable (`RemovalPolicy.DESTROY`) with short log retention. It has no database stack of its own: it uses the Aurora cluster owned by `prod`, with one schema per pull request.
   - [x] `stages.ts` sets the `dev` values: `DESTROY`, one week of log retention, `Database` marked `external` and `databaseStage` set to `prod`.
-  - [ ] The per-run stacks that `dev` deploys (Phases 1 to 4), and the schema per pull request in the shared cluster.
+  - [x] Done: `Platform` and `Orders` are built, and were deployed to `dev` and destroyed with nothing left (`docs/services/orders.md`).
+  - [ ] Remaining: the per-run stacks of customers and shipping (Phases 2 and 4), and the schema per pull request in the shared cluster.
 - [ ] `prod`: a production-like stage deployed from `main` and kept up at all times, so there is always something to test against. Every stack is persistent, which means a test run does not destroy it. Like `dev`, every resource is `RemovalPolicy.DESTROY` and every stack deploys and destroys with one command, except the database stack. The stage also has point-in-time recovery on DynamoDB and longer log retention. It owns the single Aurora cluster (minimum capacity 0, so it can pause, see ADR 0007) in a database stack with CloudFormation termination protection on, so `cdk destroy --all` cannot remove it by accident. The cluster holds the `main` schema and the PR schemas.
   - [x] `stages.ts` sets the `prod` values: `DESTROY`, one month of log retention, Aurora capacity 0 to 4 ACU, and every stack marked `persistent`.
   - [x] A test (`infra/test/destroyable-stacks.test.ts`) synthesizes every stack of both stages. None has a resource with a retain policy, and only `ApiGatewayAccount` has termination protection. The database stack adds itself to that list when it is built.
@@ -95,7 +96,8 @@ Write `docs/conventions.md` once and apply it everywhere:
 - [x] Event naming: `source` is `storefront.<service>`, `detail-type` is PascalCase past tense (`OrderPlaced`).
 - [ ] Error responses use one shared shape across services (Phase 1).
   - [x] Done: the shape is the `Problem` schema of the shared spec components, and `packages/shared` maps errors to it, checked against the spec examples.
-  - [ ] Remaining: the responses API Gateway produces itself (`ServiceApi`, Phase 1), and each service using the shared error model (Phases 2 to 4).
+  - [x] Done: the responses API Gateway produces itself (`ServiceApi`), and the orders service uses the shared error model.
+  - [ ] Remaining: the customers and shipping services using it (Phases 2 and 4).
 - [x] Commit and branch conventions, and how decision records are numbered. Every branch name starts with the Jira ticket key (for example `BEP-123-add-address-api`). Pipelines derive the PR's database schema name from that key: lowercase, hyphen replaced by underscore (`bep_123`), at most 63 bytes. The main branch uses the fixed schema name `main`.
 
 ### 5. Decision records
@@ -131,6 +133,8 @@ The harder ones are settled in their records:
   - [ ] Remaining: DynamoDB in on-demand mode, with the shipping table (Phase 4).
 - [x] A documented `cdk destroy` order and a list of resources that survive destroy (log groups with retention, snapshots, secrets pending deletion). It is in `docs/cost.md`, and Phase 6 builds and rehearses it.
 - [ ] Test runs deploy to `dev`, test, then destroy every per-run stack. The `prod` stage stays up, including the shared database stack, because creating the cluster takes 10 to 15 minutes and a paused cluster costs storage only. `prod` also keeps its own Flyway runner and Secrets Manager interface endpoint (about $7 a month, see `docs/cost.md`) for as long as it is deployed. Pull request runs also drop their own database schema before the stacks are destroyed. Document the full teardown too, which first removes termination protection from the database stack.
+  - [x] Done: one run by hand of `Platform` and `Orders` (deploy, test, destroy) on 2026-12-03, and the full teardown is written in `docs/cost.md`.
+  - [ ] Remaining: the pipeline that does it (slice E), the database stack, and dropping the schema of a pull request.
 - [x] `docs/cost.md` records expected idle and active cost behavior in words, with a note to check current AWS pricing when you build, since prices change.
 
 ### 7. Minimal CI
