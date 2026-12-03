@@ -55,10 +55,7 @@ The end-to-end suite is not written in one go here. It starts in slice A and gro
 - [ ] **Cancel after shipment:** rejected with a 409.
 - [ ] **Customers unavailable:** simulate it with a feature flag that makes the orders service treat the customers call as failing, and assert a 503 with the shared error shape. The `dev` flag environment is shared by every run, so the test restores the flag afterwards. How a test sets the flag (LaunchDarkly's REST API with a token, or reading the state and skipping when it is off) is settled in the feature flag decision record. (If this cannot be done safely in a deployed stage, cover it in the orders handler tests instead and say so.)
 - [ ] **Duplicate and poison events:** publish a duplicate `OrderPlaced` and a malformed one directly to the bus in `dev`, and assert one shipment and one DLQ message.
-- [ ] **Cold database:** after the cluster has paused, the first customer request succeeds within the documented timeout. The database persists between test runs, so this happens naturally whenever the gap between runs is longer than the auto-pause delay. Also keep an on-demand version that waits for the pause.
-- [ ] Mark long or destructive tests so they run only on demand.
-  - [x] Done: the tags `long` and `destructive`, skipped unless `--long` or `--destructive` is given, with a test that runs the command both ways.
-  - [ ] Remaining: marking the long and destructive tests of the later slices. None exists yet.
+- [ ] **Cold database:** after the cluster has paused, the first customer request succeeds within the documented timeout. The database persists between test runs, so this happens naturally whenever the gap between runs is longer than the auto-pause delay.
 
 ### 3. API conformance tests
 

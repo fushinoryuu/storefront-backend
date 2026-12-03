@@ -119,15 +119,15 @@ describe('the run', () => {
         expect(newRunId(now)).not.toBe(newRunId(now));
     });
 
-    it('leaves out the marked tests that were not asked for', () => {
-        expect(parseRunArgs(['--stage', 'dev'])).toEqual({ stage: 'dev', tagsFilter: ['!long', '!destructive'], files: [] });
-        expect(parseRunArgs(['--stage', 'dev', '--long', '--destructive', 'orders'])).toEqual({ stage: 'dev', tagsFilter: [], files: ['orders'] });
+    it('reads the stage and the file names', () => {
+        expect(parseRunArgs(['--stage', 'dev'])).toEqual({ stage: 'dev', files: [] });
+        expect(parseRunArgs(['--stage', 'dev', 'orders'])).toEqual({ stage: 'dev', files: ['orders'] });
     });
 
     it('rejects a missing or unknown stage and an unknown flag', () => {
         expect(() => parseRunArgs([])).toThrow(/Pass the stage/);
         expect(() => parseRunArgs(['--stage', 'staging'])).toThrow(/Unknown stage "staging"/);
-        expect(() => parseRunArgs(['--stage', 'dev', '--lnog'])).toThrow('Unknown flag --lnog. Use --stage, --long and --destructive.');
-        expect(() => parseRunArgs(['--stage', 'dev', '-long'])).toThrow(/Unknown flag -long/);
+        expect(() => parseRunArgs(['--stage', 'dev', '--lnog'])).toThrow('Unknown flag --lnog. The only flag is --stage.');
+        expect(() => parseRunArgs(['-stage', 'dev'])).toThrow(/Unknown flag -stage/);
     });
 });

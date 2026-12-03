@@ -45,8 +45,6 @@ The base URL is read from SSM and the key from `.api-keys/dev.json`, on every ru
 
 For a while after a deploy from nothing, API Gateway accepts a key on some requests and refuses it on others. The suite first waits for one accepted request, and then repeats any call that sends the key while it gets a 403, for up to a minute (`tests/e2e/support/accepted.ts`).
 
-A test tagged `long` or `destructive` is skipped unless the run has `--long` or `--destructive`. `tests/e2e/marks.e2e.ts` shows how to tag one.
-
 ## The check on `dev`
 
 By hand on 2026-11-25, one request at a time, with the `tests` key (`npm run get-api-keys -- --stage dev`), against a stack that was deployed from the branch before it was merged.
@@ -80,7 +78,7 @@ On 2026-12-03, with the suite of [The end-to-end tests](#the-end-to-end-tests), 
 
 Seen:
 
-- The six order tests passed through the typed client of `spec-driven-test-client` 0.1.14: place and read back (total 6297), the repeated key, the 409 for another body, the 400 for a client price (`items[0]`) and for an unknown product (`items[0].productId`), and the shared 403 without a key. The test tagged `long` was skipped.
+- The six order tests passed through the typed client of `spec-driven-test-client` 0.1.14: place and read back (total 6297), the repeated key, the 409 for another body, the 400 for a client price (`items[0]`) and for an unknown product (`items[0].productId`), and the shared 403 without a key.
 - The table held two items after the run: the order and the record of its `Idempotency-Key`, both named with the run id. The refused requests stored nothing.
 - The first request came about 12 seconds after `Orders` was created. API Gateway refused the key for about 16 seconds of waiting, accepted it, and then refused one `getOrder`, which passed when the suite repeated it.
 - A run earlier that day, 13 seconds after another deploy from nothing and before the suite repeated refused calls, failed: after one accepted request, two `POST /v1/orders` that sent the key were refused. The first of them placed the order, so two other tests failed with it.
@@ -90,7 +88,6 @@ Seen:
 
 Not seen:
 
-- The `--long` and `--destructive` flags against a deployed stage. `tests/e2e/test/marks.test.ts` runs both ways without one.
 - How long a new deploy can refuse a key. The two waits measured were about 16 and 22 seconds, and the suite gives up after 60.
 - The suite in CI.
 - The `services` key, the quotas and the throttles, an alarm firing, and two requests with the same key at the same moment, as above.

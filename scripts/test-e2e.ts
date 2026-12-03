@@ -7,11 +7,11 @@ import { parseRunArgs } from '../tests/e2e/support/run';
 process.env['AWS_PROFILE'] ??= 'storefront';
 
 try {
-    const { stage, tagsFilter, files } = parseRunArgs(process.argv.slice(2));
+    const { stage, files } = parseRunArgs(process.argv.slice(2));
     process.env['E2E_STAGE'] = stage;
     const root = path.resolve(import.meta.dirname, '..');
     // Vitest sets the exit code when a test fails.
-    await startVitest('test', files, { root, config: path.join(root, 'vitest.e2e.config.ts'), watch: false, ...(tagsFilter.length > 0 && { tagsFilter }) });
+    await startVitest('test', files, { root, config: path.join(root, 'vitest.e2e.config.ts'), watch: false });
 } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
