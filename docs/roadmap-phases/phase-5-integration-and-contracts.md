@@ -30,23 +30,32 @@ The end-to-end suite is not written in one go here. It starts in slice A and gro
 ### 1. Test harness for deployed environments
 
 - [ ] A small helper that reads base URLs from SSM and the API keys from Secrets Manager (or a local untracked file produced by the key retrieval script) for a chosen stage. Per-run stacks are destroyed after tests, so URLs and keys change on every deploy and nothing should cache them between runs.
-- [ ] The end-to-end and integration tests live in this repo and are meant to use the typed clients that the library project (`spec-driven-test-client`) generates, installed from its published package. The library is not ready to use yet, so until it has a usable published version these tests call the API with plain `fetch`.
+  - [x] Done: the base URL of a service from SSM and the `tests` key from the local file, read on every run (`tests/e2e/support/target.ts`), seen on `dev`.
+  - [ ] Remaining: the `admin` key, which the happy path needs (slice D).
+- [ ] The end-to-end and integration tests live in this repo and are meant to use the typed clients that the library project (`spec-driven-test-client`) generates, installed from its published package. The published package has the orders service only so far, so until it has a service, a test of that service calls the API with plain `fetch`.
+  - [x] Done: the orders tests in `tests/e2e/` use the typed client of the published package (0.1.14), seen on `dev`.
+  - [ ] Remaining: the tests of the later slices, as the library gets their services.
 - [ ] Move the end-to-end and integration tests from `fetch` to the library's generated clients once the library publishes a usable version. Check the version with the library project first, and keep the tests passing at every step of the move.
+  - [x] Done: the first suite was written with the library's client, so the orders tests never used `fetch`.
+  - [ ] Remaining: any test of a later slice that is written with `fetch` first.
 - [ ] A warm-up step that calls the customers `GET /v0/health/ready` endpoint with the `tests` key and a generous timeout, before the first test, so an Aurora resume does not look like a failure.
-- [ ] Polling helper for eventual consistency (poll a condition with a timeout and interval, never a fixed sleep).
+- [x] Polling helper for eventual consistency (poll a condition with a timeout and interval, never a fixed sleep).
+  - [x] Done: `tests/e2e/support/poll.ts`, used to wait for a new deploy to accept its key, seen on `dev`.
 - [ ] Every test creates uniquely named data and removes what it created, where a delete operation exists. For data with no delete (orders, shipments), tag it with a run id and rely on a reset script and TTLs.
+  - [x] Done: each order of a run carries the run id, in its correlation id and its `Idempotency-Key`, seen in the table on `dev`.
+  - [ ] Remaining: removing what a test created where a delete exists (slice B), and the reset script.
 
 ### 2. End-to-end flows
 
 - [ ] **Happy path:** create customer, add an address, place an order, wait for `CONFIRMED`, advance the shipment through the admin key, see `SHIPPED`, then `DELIVERED` on the order.
-- [ ] **Idempotent order:** repeat `POST /v1/orders` with the same key twice and assert one order.
+- [x] **Idempotent order:** repeat `POST /v1/orders` with the same key twice and assert one order.
+  - [x] Done: the repeated key is answered with the first order, and the table held one order after the run on `dev` (`tests/e2e/orders.e2e.ts`).
 - [ ] **Unknown customer:** order placement fails cleanly with the expected status and error shape.
 - [ ] **Cancel before shipment:** the order and shipment both end `CANCELLED`.
 - [ ] **Cancel after shipment:** rejected with a 409.
 - [ ] **Customers unavailable:** simulate it with a feature flag that makes the orders service treat the customers call as failing, and assert a 503 with the shared error shape. The `dev` flag environment is shared by every run, so the test restores the flag afterwards. How a test sets the flag (LaunchDarkly's REST API with a token, or reading the state and skipping when it is off) is settled in the feature flag decision record. (If this cannot be done safely in a deployed stage, cover it in the orders handler tests instead and say so.)
 - [ ] **Duplicate and poison events:** publish a duplicate `OrderPlaced` and a malformed one directly to the bus in `dev`, and assert one shipment and one DLQ message.
-- [ ] **Cold database:** after the cluster has paused, the first customer request succeeds within the documented timeout. The database persists between test runs, so this happens naturally whenever the gap between runs is longer than the auto-pause delay. Also keep an on-demand version that waits for the pause.
-- [ ] Mark long or destructive tests so they run only on demand.
+- [ ] **Cold database:** after the cluster has paused, the first customer request succeeds within the documented timeout. The database persists between test runs, so this happens naturally whenever the gap between runs is longer than the auto-pause delay.
 
 ### 3. API conformance tests
 

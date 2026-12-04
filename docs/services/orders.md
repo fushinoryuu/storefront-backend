@@ -1,6 +1,6 @@
 # Orders service
 
-What exists after the first slice ([slice A in the roadmap](../ROADMAP.md)), and what the check on `dev` showed. The table is in [orders-table-design.md](orders-table-design.md), and the tasks that are left are in the [Phase 3 doc](../roadmap-phases/phase-3-orders-service.md).
+What exists after the first slice ([slice A in the roadmap](../ROADMAP.md)), and what the checks on `dev` showed. The table is in [orders-table-design.md](orders-table-design.md), and the tasks that are left are in the [Phase 3 doc](../roadmap-phases/phase-3-orders-service.md).
 
 ## What exists
 
@@ -32,6 +32,19 @@ npm run destroy:orders -- -c stage=dev
 
 `deploy:orders` deploys that stack alone, so it never changes `Platform`. A destroy of `Orders` deletes its table and every order in it (seen on `dev`, below).
 
+## The end-to-end tests
+
+`tests/e2e/orders.e2e.ts` calls the deployed API with the typed client of the library (`spec-driven-test-client`, a dev dependency) and the `tests` key, one request at a time. The client does not validate responses, so the tests parse them with the schemas generated from the specs here. The client has its own copy of the specs, so after a spec change it is behind until the library publishes again. It also refuses every write to `prod`. With `Platform` and `Orders` deployed:
+
+```sh
+npm run get-api-keys -- --stage dev
+npm run test:e2e -- --stage dev
+```
+
+The base URL is read from SSM and the key from `.api-keys/dev.json`, on every run. A deploy of `Platform` after a destroy makes new keys, so run `get-api-keys` again. A run places one order. Its correlation id and its `Idempotency-Key` start with `e2e-<run id>`, and the name of each test shows the run id. Orders have no delete, so the order stays until the stack is destroyed.
+
+For a while after a deploy from nothing, API Gateway accepts a key on some requests and refuses it on others. The suite first waits for one accepted request, and then repeats any call that sends the key while it gets a 403, for up to a minute (`tests/e2e/support/accepted.ts`).
+
 ## The check on `dev`
 
 By hand on 2026-11-25, one request at a time, with the `tests` key (`npm run get-api-keys -- --stage dev`), against a stack that was deployed from the branch before it was merged.
@@ -52,9 +65,38 @@ Seen:
 Not seen:
 
 - The `services` key (only `tests` was used), the quotas and the throttles of the usage plans, and what happens above the account's limit of 10 concurrent executions.
-- A cold start: the time of the first request after the functions were created was not measured.
+- A cold start: the time of the first request after the functions were created was not measured. Seen later, in the end-to-end run below.
 - Any alarm firing, and the email of an alarm (the `dev` alarm topic has no subscriber unless `ALARM_RECIPIENTS` was set).
-- The `prod` stack, and point-in-time recovery on a deployed table.
+- The `prod` stack, and point-in-time recovery on a deployed table. Seen later, [below](#the-prod-table).
 - Two requests with the same key at the same moment. The repository tests run that case against DynamoDB Local, and `place-order.test.ts` covers the answers after it.
 
 One finding, not changed here: the 400 for a missing `Idempotency-Key` says "Invalid input: expected string, received undefined", which is the validator's text and does not tell a caller that the header is required.
+
+## The end-to-end run on `dev`
+
+On 2026-12-03, with the suite of [The end-to-end tests](#the-end-to-end-tests), run `20261203t155159-448ff8`. `Platform` and `Orders` of `dev` were created from nothing just before it, with `deploy:platform`, `deploy:orders` and `get-api-keys`, from the branch before it was merged.
+
+Seen:
+
+- The six order tests passed through the typed client of `spec-driven-test-client` 0.1.14: place and read back (total 6297), the repeated key, the 409 for another body, the 400 for a client price (`items[0]`) and for an unknown product (`items[0].productId`), and the shared 403 without a key.
+- The table held two items after the run: the order and the record of its `Idempotency-Key`, both named with the run id. The refused requests stored nothing.
+- The first request came about 12 seconds after `Orders` was created. API Gateway refused the key for about 16 seconds of waiting, accepted it, and then refused one `getOrder`, which passed when the suite repeated it.
+- A run earlier that day, 13 seconds after another deploy from nothing and before the suite repeated refused calls, failed: after one accepted request, two `POST /v1/orders` that sent the key were refused. One of them was the call meant to place the order, so no order was placed, and the two tests that need it failed too.
+- A cold start: the functions took 402 to 525 ms to initialize.
+- 15 of the 17 alarms were `OK` a few minutes after the deploy. The other two (the 4xx alarm of the API and the throttle alarm of `ListProducts`) had no first evaluation yet.
+- After `npm run destroy:orders` and `npm run destroy:platform`, no stack, function, REST API, table, backup, log group, parameter, alarm, event bus, archive or topic of `dev` was left. The API keys were not listed.
+
+Not seen:
+
+- How long a new deploy can refuse a key. The two waits measured were about 16 and 22 seconds, and the suite gives up after 60.
+- The suite in CI.
+- The `services` key, the quotas and the throttles, an alarm firing, and two requests with the same key at the same moment, as above.
+
+One thing seen and not explained: after both deploys from nothing, the access log has a request that was answered 200 while the key was still being refused, with no key id recorded for it. Calls without a key were refused every time they were tried, 20 in a row among them.
+
+## The `prod` table
+
+`Storefront-prod-Orders` was deployed on 2026-11-28 and destroyed by the maintainer on 2026-12-03, because the alarms of a stack that stays up cost money while it is idle (`docs/cost.md`). The suite never ran against it.
+
+- Point-in-time recovery read as enabled on its table before the destroy.
+- The destroy left the system backup that DynamoDB keeps, `<table>$DeletedTableBackup`, of 0 bytes (the table was empty), with an expiry date of 2027-01-07.

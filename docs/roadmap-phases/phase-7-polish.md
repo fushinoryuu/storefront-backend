@@ -71,6 +71,8 @@ Only claim what you measured. Record the date, region, and settings.
 
 - [ ] End-to-end latency from `POST /v1/orders` to `CONFIRMED`, `SHIPPED`, `DELIVERED` with the dev timings.
 - [ ] Cold start times for the Lambda functions, and the Aurora resume time after a pause (measured, not quoted).
+  - [x] Done: the three orders functions took 402 to 525 ms to initialize on `dev` on 2026-12-03 (`docs/services/orders.md`).
+  - [ ] Remaining: the functions of the other services, and the Aurora resume time.
 - [ ] Test counts by type, and how long the CI pipeline takes.
 - [ ] Idle versus active cost behavior, from the cost review.
 - [ ] Failure handling evidence: duplicate event produced one shipment, poison message reached the DLQ, concurrency test passed.
