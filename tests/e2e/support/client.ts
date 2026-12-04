@@ -1,10 +1,6 @@
-import { apiKeyAuth, CORRELATION_ID_HEADER, createClient, noAuth } from 'spec-driven-test-client';
-import type { StageName } from '../../../infra/lib/config/stages';
-import type { Target } from './target';
+import { CORRELATION_ID_HEADER, createClient, noAuth } from 'spec-driven-test-client';
 
 export interface OrdersClientOptions {
-    readonly stage: StageName;
-    readonly target: Target;
     /** Sent with every request. The service logs it and stores it with an order. */
     readonly correlationId: string;
     /** Send no API key. */
@@ -13,13 +9,14 @@ export interface OrdersClientOptions {
     readonly fetch?: typeof fetch;
 }
 
-/** The orders API of a stage, with the typed client of the library, built from what `loadTarget` read. The library refuses every write to `prod`. */
-export function ordersClient({ stage, target, correlationId, anonymous = false, fetch }: OrdersClientOptions) {
+/**
+ * The orders API with the typed client of the library, which takes the stage, the base URL and the key from the variables (`environment.ts`).
+ * The library refuses every write to `prod`, because this client never asks to allow one.
+ */
+export function ordersClient({ correlationId, anonymous = false, fetch }: OrdersClientOptions) {
     return createClient({
-        env: stage,
-        baseUrls: { ordersService: target.baseUrl },
-        auth: anonymous ? noAuth : apiKeyAuth(target.testsKey),
         headers: { [CORRELATION_ID_HEADER]: correlationId },
+        ...(anonymous && { auth: noAuth }),
         ...(fetch && { fetch })
     }).ordersService.v1;
 }
