@@ -61,7 +61,10 @@ describe('ordersClient', () => {
         sent.splice(0);
         vi.spyOn(console, 'info').mockImplementation(() => {});
     });
-    afterEach(() => vi.restoreAllMocks());
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+    });
 
     it('keeps the stage of the base URL and sends the key and the correlation id', async () => {
         expect(await ordersClient(options).products.listProducts()).toMatchObject({ ok: true, status: 200 });
@@ -74,6 +77,14 @@ describe('ordersClient', () => {
         await ordersClient({ ...options, anonymous: true }).products.listProducts();
         expect(sent[0]?.headers.has('x-api-key')).toBe(false);
         expect(sent[0]?.headers.get('x-correlation-id')).toBe('e2e-run');
+    });
+
+    it('refuses a write to prod without sending it, whatever the shell has set', async () => {
+        // The library needs this variable and an option of the client to write to prod. The client here never passes the option.
+        vi.stubEnv('TESTCLIENT_ALLOW_PROTECTED_WRITES', '1');
+        const write = ordersClient({ ...options, stage: 'prod' }).orders.createOrder({ 'Idempotency-Key': 'k', createOrder: { customerId: 'c', items: [] } });
+        await expect(write).rejects.toThrow('Blocked POST /dev/v1/orders: the prod environment is protected');
+        expect(sent).toEqual([]);
     });
 });
 
