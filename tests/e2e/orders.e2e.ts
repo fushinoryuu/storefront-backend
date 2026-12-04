@@ -1,17 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import path from 'node:path';
 import { expectProblem, expectStatus } from 'spec-driven-test-client';
 import type { ApiResponse } from 'spec-driven-test-client';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { zOrder, zProblem, zProductPage } from '../../generated/orders-service-v1/zod.gen';
-import { getStageConfig } from '../../infra/lib/config/stages';
 import { problemTypeBase } from '../../packages/shared/src/errors';
-import { awsKeySource } from '../../scripts/api-keys/aws';
 import { untilKeyAccepted } from './support/accepted';
 import { ordersClient } from './support/client';
 import { pollUntil } from './support/poll';
 import { newRunId } from './support/run-id';
-import { loadTarget } from './support/target';
 
 // The orders API of a deployed stage, called with the typed client of the library. The client does not validate responses, so they are parsed with the schemas generated from the specs here.
 // The tests run in the order they are written, and the repeats use the order that the first one places.
@@ -45,11 +41,8 @@ async function expectRefusal(response: PromiseLike<ApiResponse>, status: number,
 }
 
 beforeAll(async () => {
-    const rootDir = path.resolve(import.meta.dirname, '../..');
-    const stage = getStageConfig(process.env['E2E_STAGE']).name;
-    const target = await loadTarget({ rootDir, stage, service: 'Orders', readParameter: (name) => awsKeySource().parameter(name) });
-    api = ordersClient({ stage, target, correlationId });
-    anonymous = ordersClient({ stage, target, correlationId, anonymous: true });
+    api = ordersClient({ correlationId });
+    anonymous = ordersClient({ correlationId, anonymous: true });
 
     // A new deploy takes a while to accept its keys. This waits for the first request that is accepted, and `untilKeyAccepted` covers the calls after it.
     let lastStatus: number | undefined;

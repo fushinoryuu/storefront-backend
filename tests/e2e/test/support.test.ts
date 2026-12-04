@@ -4,8 +4,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { untilKeyAccepted } from '../support/accepted';
 import { ordersClient } from '../support/client';
+import { setClientVariables } from '../support/environment';
 import { pollUntil } from '../support/poll';
-import { parseRunArgs } from '../support/run';
 import { newRunId } from '../support/run-id';
 import { loadTarget, readTestsKey } from '../support/target';
 
@@ -16,7 +16,7 @@ beforeEach(async () => {
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-const writeKeys = (text: string) => writeFile(path.join(root, '.api-keys', 'dev.json'), text);
+const writeKeys = (text: string, stage = 'dev') => writeFile(path.join(root, '.api-keys', `${stage}.json`), text);
 
 describe('loadTarget', () => {
     it('reads the base URL of the service from SSM and the tests key from the key file', async () => {
@@ -53,10 +53,64 @@ describe('loadTarget', () => {
     });
 });
 
+describe('setClientVariables', () => {
+    const names: string[] = [];
+    const readParameter = async (name: string) => (names.push(name), 'https://api.example/dev');
+    beforeEach(() => void names.splice(0));
+
+    it.each([
+        ['not set', {}],
+        ['empty', { TEST_ENV: '' }]
+    ])('takes dev when TEST_ENV is %s, and replaces what the variables held', async (_name, stageVariable) => {
+        await writeKeys('{"tests":"tests-value-1234"}');
+        const env: NodeJS.ProcessEnv = { ...stageVariable, TESTCLIENT_DEV_ORDERS_SERVICE_BASE_URL: 'https://elsewhere.example', TESTCLIENT_DEV_TESTS_API_KEY: 'old' };
+
+        await setClientVariables({ env, rootDir: root, readParameter });
+
+        expect(env).toEqual({ ...stageVariable, TESTCLIENT_DEV_ORDERS_SERVICE_BASE_URL: 'https://api.example/dev', TESTCLIENT_DEV_TESTS_API_KEY: 'tests-value-1234' });
+        expect(names).toEqual(['/storefront/dev/orders/base-url']);
+    });
+
+    it('takes the stage that TEST_ENV names', async () => {
+        await writeKeys('{"tests":"prod-value-5678"}', 'prod');
+        const env: NodeJS.ProcessEnv = { TEST_ENV: 'prod' };
+
+        await setClientVariables({ env, rootDir: root, readParameter });
+
+        expect(env).toMatchObject({ TESTCLIENT_PROD_ORDERS_SERVICE_BASE_URL: 'https://api.example/dev', TESTCLIENT_PROD_TESTS_API_KEY: 'prod-value-5678' });
+        expect(names).toEqual(['/storefront/prod/orders/base-url']);
+    });
+
+    // `local` is a stage of the library, for its mocks. It is not a stage of this repository.
+    it.each(['staging', 'local'])('refuses the stage %s before it reads anything', async (stage) => {
+        const env: NodeJS.ProcessEnv = { TEST_ENV: stage };
+        await expect(setClientVariables({ env, rootDir: root, readParameter })).rejects.toThrow(`Unknown stage "${stage}" in TEST_ENV. The suite calls a deployed stage: dev or prod.`);
+        expect(names).toEqual([]);
+        expect(env).toEqual({ TEST_ENV: stage });
+    });
+
+    it('sets nothing when there is no key file', async () => {
+        const env: NodeJS.ProcessEnv = {};
+        await expect(setClientVariables({ env, rootDir: root, readParameter })).rejects.toThrow(/get-api-keys/);
+        expect(env).toEqual({});
+    });
+});
+
+// The real library, to see that it reads what `setClientVariables` sets.
 describe('ordersClient', () => {
     const sent: Request[] = [];
     const send = (async (request: Request) => (sent.push(request), Response.json({ items: [], nextCursor: null }))) as typeof fetch;
-    const options = { stage: 'dev', target: { baseUrl: 'https://api.example/dev', testsKey: 'tests-value-1234' }, correlationId: 'e2e-run', fetch: send } as const;
+    const options = { correlationId: 'e2e-run', fetch: send };
+
+    /** Sets up the process for a stage, as `setup.ts` does. The variables are stubbed first, so that they are put back after the test. */
+    const configure = async (stage: 'dev' | 'prod') => {
+        vi.stubEnv('TEST_ENV', stage);
+        vi.stubEnv(`TESTCLIENT_${stage.toUpperCase()}_ORDERS_SERVICE_BASE_URL`, undefined);
+        vi.stubEnv(`TESTCLIENT_${stage.toUpperCase()}_TESTS_API_KEY`, undefined);
+        await writeKeys('{"tests":"tests-value-1234"}', stage);
+        await setClientVariables({ env: process.env, rootDir: root, readParameter: async () => `https://api.example/${stage}` });
+    };
+
     beforeEach(() => {
         sent.splice(0);
         vi.spyOn(console, 'info').mockImplementation(() => {});
@@ -66,7 +120,8 @@ describe('ordersClient', () => {
         vi.unstubAllEnvs();
     });
 
-    it('keeps the stage of the base URL and sends the key and the correlation id', async () => {
+    it('calls the base URL with the key and the correlation id', async () => {
+        await configure('dev');
         expect(await ordersClient(options).products.listProducts()).toMatchObject({ ok: true, status: 200 });
         expect(sent[0]?.url).toBe('https://api.example/dev/v1/products');
         expect(sent[0]?.headers.get('x-api-key')).toBe('tests-value-1234');
@@ -74,6 +129,7 @@ describe('ordersClient', () => {
     });
 
     it('sends no key when asked to', async () => {
+        await configure('dev');
         await ordersClient({ ...options, anonymous: true }).products.listProducts();
         expect(sent[0]?.headers.has('x-api-key')).toBe(false);
         expect(sent[0]?.headers.get('x-correlation-id')).toBe('e2e-run');
@@ -82,8 +138,9 @@ describe('ordersClient', () => {
     it('refuses a write to prod without sending it, whatever the shell has set', async () => {
         // The library needs this variable and an option of the client to write to prod. The client here never passes the option.
         vi.stubEnv('TESTCLIENT_ALLOW_PROTECTED_WRITES', '1');
-        const write = ordersClient({ ...options, stage: 'prod' }).orders.createOrder({ 'Idempotency-Key': 'k', createOrder: { customerId: 'c', items: [] } });
-        await expect(write).rejects.toThrow('Blocked POST /dev/v1/orders: the prod environment is protected');
+        await configure('prod');
+        const write = ordersClient(options).orders.createOrder({ 'Idempotency-Key': 'k', createOrder: { customerId: 'c', items: [] } });
+        await expect(write).rejects.toThrow('Blocked POST /prod/v1/orders: the prod environment is protected');
         expect(sent).toEqual([]);
     });
 });
@@ -123,22 +180,10 @@ describe('pollUntil', () => {
     });
 });
 
-describe('the run', () => {
-    it('has an id that fits in an Idempotency-Key and differs between runs', () => {
+describe('newRunId', () => {
+    it('fits in an Idempotency-Key and differs between runs', () => {
         const now = new Date('2026-12-03T06:45:12.345Z');
         expect(newRunId(now)).toMatch(/^20261203t064512-[0-9a-f]{6}$/);
         expect(newRunId(now)).not.toBe(newRunId(now));
-    });
-
-    it('reads the stage and the file names', () => {
-        expect(parseRunArgs(['--stage', 'dev'])).toEqual({ stage: 'dev', files: [] });
-        expect(parseRunArgs(['--stage', 'dev', 'orders'])).toEqual({ stage: 'dev', files: ['orders'] });
-    });
-
-    it('rejects a missing or unknown stage and an unknown flag', () => {
-        expect(() => parseRunArgs([])).toThrow(/Pass the stage/);
-        expect(() => parseRunArgs(['--stage', 'staging'])).toThrow(/Unknown stage "staging"/);
-        expect(() => parseRunArgs(['--stage', 'dev', '--lnog'])).toThrow('Unknown flag --lnog. The only flag is --stage.');
-        expect(() => parseRunArgs(['-stage', 'dev'])).toThrow(/Unknown flag -stage/);
     });
 });
