@@ -81,7 +81,7 @@ Seen:
 - The six order tests passed through the typed client of `spec-driven-test-client` 0.1.14: place and read back (total 6297), the repeated key, the 409 for another body, the 400 for a client price (`items[0]`) and for an unknown product (`items[0].productId`), and the shared 403 without a key.
 - The table held two items after the run: the order and the record of its `Idempotency-Key`, both named with the run id. The refused requests stored nothing.
 - The first request came about 12 seconds after `Orders` was created. API Gateway refused the key for about 16 seconds of waiting, accepted it, and then refused one `getOrder`, which passed when the suite repeated it.
-- A run earlier that day, 13 seconds after another deploy from nothing and before the suite repeated refused calls, failed: after one accepted request, two `POST /v1/orders` that sent the key were refused. The first of them placed the order, so two other tests failed with it.
+- A run earlier that day, 13 seconds after another deploy from nothing and before the suite repeated refused calls, failed: after one accepted request, two `POST /v1/orders` that sent the key were refused. One of them was the call meant to place the order, so no order was placed, and the two tests that need it failed too.
 - A cold start: the functions took 402 to 525 ms to initialize.
 - 15 of the 17 alarms were `OK` a few minutes after the deploy. The other two (the 4xx alarm of the API and the throttle alarm of `ListProducts`) had no first evaluation yet.
 - After `npm run destroy:orders` and `npm run destroy:platform`, no stack, function, REST API, table, backup, log group, parameter, alarm, event bus, archive or topic of `dev` was left. The API keys were not listed.
