@@ -199,7 +199,7 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 ### Phase 5: Integration and contracts
 
 - [ ] End-to-end flows, including failure cases (built slice by slice, from slice A)
-  - [x] Done: the harness (`npm run test:e2e`) and the orders flows of slice A, passed against `dev` on 2026-12-03 (`docs/services/orders.md`)
+  - [x] Done: the harness (`npm run test:e2e:dev`) and the orders flows of slice A, passed against `dev` on 2026-12-03 (`docs/services/orders.md`)
   - [ ] Remaining: the flows of slices B to D, and the suite in CI (slice E)
 - [ ] API conformance tests against the specs
 - [ ] Event contract tests for producers and consumers

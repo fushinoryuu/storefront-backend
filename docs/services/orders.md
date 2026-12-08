@@ -34,14 +34,16 @@ npm run destroy:orders -- -c stage=dev
 
 ## The end-to-end tests
 
-`tests/e2e/orders.e2e.ts` calls the deployed API with the typed client of the library (`spec-driven-test-client`, a dev dependency) and the `tests` key, one request at a time. The client does not validate responses, so the tests parse them with the schemas generated from the specs here. The client has its own copy of the specs, so after a spec change it is behind until the library publishes again. It also refuses every write to `prod`. With `Platform` and `Orders` deployed:
+`tests/e2e/orders.e2e.ts` calls the deployed API with the typed client of the library (`spec-driven-test-client`, a dev dependency) and the `tests` key, one request at a time. The client types each response from its own copy of the specs and does not validate it, so after a spec change it is behind until the library publishes again. The client also refuses every write to `prod`. The handler tests check responses against the specs of this repository (decision 0004). With `Platform` and `Orders` deployed:
 
 ```sh
 npm run get-api-keys -- --stage dev
-npm run test:e2e -- --stage dev
+npm run test:e2e:dev
 ```
 
-The base URL is read from SSM and the key from `.api-keys/dev.json`, on every run. A deploy of `Platform` after a destroy makes new keys, so run `get-api-keys` again. A run places one order. Its correlation id and its `Idempotency-Key` start with `e2e-<run id>`, and the name of each test shows the run id. Orders have no delete, so the order stays until the stack is destroyed.
+`test:e2e:dev` always calls `dev`, whatever `TEST_ENV` holds in the shell. `test:e2e:ci` takes the stage from `TEST_ENV`, the library's variable, and calls `dev` when it is not set. It is for CI, which does not run the suite yet. Every test sends a `POST`, which the library refuses for `prod` before it is sent, so there the tests fail.
+
+Before each test file the base URL is read from SSM and the key from `.api-keys/<stage>.json`, and both are put in the variables that the library reads (`TESTCLIENT_<STAGE>_ORDERS_SERVICE_BASE_URL` and `TESTCLIENT_<STAGE>_TESTS_API_KEY`), in place of whatever the shell had in them (`tests/e2e/support/environment.ts`). A deploy of `Platform` after a destroy makes new keys, so run `get-api-keys` again. A run places one order. Its correlation id and its `Idempotency-Key` start with `e2e-<run id>`, and the name of each test shows the run id. Orders have no delete, so the order stays until the stack is destroyed.
 
 For a while after a deploy from nothing, API Gateway accepts a key on some requests and refuses it on others. The suite first waits for one accepted request, and then repeats any call that sends the key while it gets a 403, for up to a minute (`tests/e2e/support/accepted.ts`).
 
@@ -93,6 +95,8 @@ Not seen:
 - The `services` key, the quotas and the throttles, an alarm firing, and two requests with the same key at the same moment, as above.
 
 One thing seen and not explained: after both deploys from nothing, the access log has a request that was answered 200 while the key was still being refused, with no key id recorded for it. Calls without a key were refused every time they were tried, 20 in a row among them.
+
+A second run, on 2026-12-07 with `npm run test:e2e:dev` (run `20261208t032944-96bb5a`), after the suite moved to the variables and the types of the library and before that was merged: the six order tests passed with `spec-driven-test-client` 0.1.14. The `dev` stacks had been up since 2026-12-04, so it was not a run against a deploy from nothing. `test:e2e:ci` was not run against a deployed stage.
 
 ## The `prod` table
 
