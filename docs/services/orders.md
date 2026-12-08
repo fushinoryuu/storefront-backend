@@ -34,7 +34,7 @@ npm run destroy:orders -- -c stage=dev
 
 ## The end-to-end tests
 
-`tests/e2e/orders.e2e.ts` calls the deployed API with the typed client of the library (`spec-driven-test-client`, a dev dependency) and the `tests` key, one request at a time. The client types each response from its own copy of the specs and does not validate it, so after a spec change it is behind until the library publishes again. The handler tests check responses against the specs of this repository (decision 0004). It also refuses every write to `prod`. With `Platform` and `Orders` deployed:
+`tests/e2e/orders.e2e.ts` calls the deployed API with the typed client of the library (`spec-driven-test-client`, a dev dependency) and the `tests` key, one request at a time. The client types each response from its own copy of the specs and does not validate it, so after a spec change it is behind until the library publishes again. The client also refuses every write to `prod`. The handler tests check responses against the specs of this repository (decision 0004). With `Platform` and `Orders` deployed:
 
 ```sh
 npm run get-api-keys -- --stage dev
