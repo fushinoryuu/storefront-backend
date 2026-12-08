@@ -2,14 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { expectProblem, expectStatus } from 'spec-driven-test-client';
 import type { ApiResponse } from 'spec-driven-test-client';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { zOrder, zProblem, zProductPage } from '../../generated/orders-service-v1/zod.gen';
 import { problemTypeBase } from '../../packages/shared/src/errors';
 import { untilKeyAccepted } from './support/accepted';
 import { ordersClient } from './support/client';
 import { pollUntil } from './support/poll';
 import { newRunId } from './support/run-id';
 
-// The orders API of a deployed stage, called with the typed client of the library. The client does not validate responses, so they are parsed with the schemas generated from the specs here.
+// The orders API of a deployed stage, called with the typed client of the library. It types the responses and does not validate them: the handler tests check responses against the spec.
 // The tests run in the order they are written, and the repeats use the order that the first one places.
 // Orders have no delete, so each one is named by the run: the correlation id, which is stored with it, and its Idempotency-Key. Destroying the stack removes them.
 
@@ -23,7 +22,7 @@ let api: ReturnType<typeof ordersClient>;
 let anonymous: ReturnType<typeof ordersClient>;
 /** Two products of the catalog, with their prices. */
 let products: { productId: string; unitPrice: number }[];
-let firstOrder: ReturnType<typeof zOrder.parse> | undefined;
+let firstOrder: unknown;
 
 const create = (client: typeof api, key: string, items: { productId: string; quantity: number }[]) => client.orders.createOrder({ 'Idempotency-Key': key, createOrder: { customerId, items } });
 
@@ -37,7 +36,7 @@ const firstLines = () => [
 
 /** The response is the shared error shape, with this status and kind of problem, and it names these fields. */
 async function expectRefusal(response: PromiseLike<ApiResponse>, status: number, slug: string, fields?: string[]) {
-    zProblem.parse(await expectProblem(response, { status, type: `${problemTypeBase}/${slug}`, ...(fields && { fields }) }));
+    await expectProblem(response, { status, type: `${problemTypeBase}/${slug}`, ...(fields && { fields }) });
 }
 
 beforeAll(async () => {
@@ -50,7 +49,7 @@ beforeAll(async () => {
         async () => {
             const response = await api.products.listProducts();
             lastStatus = response.status;
-            return response.status === 200 ? zProductPage.parse(response.data) : undefined;
+            return response.status === 200 ? expectStatus(200, response) : undefined;
         },
         { what: 'GET /v1/products to answer 200 (a 403 can mean the key file is from an earlier deploy: run get-api-keys again)' }
     ).catch((error: Error) => {
@@ -63,16 +62,14 @@ beforeAll(async () => {
 describe(`orders, run ${runId}`, () => {
     it('places an order and reads it back with the same total', async () => {
         const placed = await place(firstKey, firstLines());
-        const order = zOrder.parse(expectStatus(201, placed));
+        const order = expectStatus(201, placed);
         expect(order).toMatchObject({ customerId, status: 'PENDING', version: 1, total: 2 * products[0]!.unitPrice + products[1]!.unitPrice });
         expect(placed.headers.get('location')).toBe(`/v1/orders/${order.orderId}`);
 
         expect(
-            zOrder.parse(
-                await expectStatus(
-                    200,
-                    untilKeyAccepted(() => api.orders.getOrder({ orderId: order.orderId }))
-                )
+            await expectStatus(
+                200,
+                untilKeyAccepted(() => api.orders.getOrder({ orderId: order.orderId }))
             )
         ).toEqual(order);
         firstOrder = order;
@@ -80,7 +77,7 @@ describe(`orders, run ${runId}`, () => {
 
     it('answers a repeated key and body with the same order', async () => {
         expect(firstOrder, 'the first test places the order').toBeDefined();
-        expect(zOrder.parse(await expectStatus(201, place(firstKey, firstLines())))).toEqual(firstOrder);
+        expect(await expectStatus(201, place(firstKey, firstLines()))).toEqual(firstOrder);
     });
 
     it('answers a repeated key with another body with a 409', async () => {

@@ -16,7 +16,6 @@
     "typecheck": "tsc",
     "pretest": "npm run generate:schemas",
     "test": "vitest run",
-    "pretest:e2e": "npm run generate:schemas",
     "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "lint:specs": "tsx scripts/lint-specs.ts",
     "bundle:specs": "tsx scripts/bundle-specs.ts",
