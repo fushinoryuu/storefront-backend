@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-// The suites that call a deployed stage (`npm run test:e2e`). Their files end in `.e2e.ts`, so `npm test` never picks them up.
+// The suites that call a deployed stage (`npm run test:e2e:dev`, `npm run test:e2e:ci`). Their files end in `.e2e.ts`, so `npm test` never picks them up.
 export default defineConfig({
     test: {
         include: ['tests/e2e/**/*.e2e.ts'],
