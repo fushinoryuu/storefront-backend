@@ -96,6 +96,8 @@ Not seen:
 
 One thing seen and not explained: after both deploys from nothing, the access log has a request that was answered 200 while the key was still being refused, with no key id recorded for it. Calls without a key were refused every time they were tried, 20 in a row among them.
 
+A second run, on 2026-12-07 with `npm run test:e2e:dev` (run `20261208t032944-96bb5a`), after the suite moved to the variables and the types of the library and before that was merged: the six order tests passed with `spec-driven-test-client` 0.1.14. The `dev` stacks had been up since 2026-12-04, so it was not a run against a deploy from nothing. `test:e2e:ci` was not run against a deployed stage.
+
 ## The `prod` table
 
 `Storefront-prod-Orders` was deployed on 2026-11-28 and destroyed by the maintainer on 2026-12-03, because the alarms of a stack that stays up cost money while it is idle (`docs/cost.md`). The suite never ran against it.
