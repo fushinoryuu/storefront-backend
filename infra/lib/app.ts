@@ -4,6 +4,7 @@ import { alarmRecipientsVariable, parseAlarmRecipients } from './config/alarm-re
 import { getStageConfig } from './config/stages';
 import { applyNag } from './nag';
 import { ApiGatewayAccountStack } from './stacks/api-gateway-account-stack';
+import { CiAccessStack } from './stacks/ci-access-stack';
 import { OrdersStack } from './stacks/orders-stack';
 import { PlatformStack } from './stacks/platform-stack';
 import { SecretsStack } from './stacks/secrets-stack';
@@ -26,6 +27,7 @@ export function createApp(props?: AppProps, env: NodeJS.ProcessEnv = process.env
     }
     new SecretsStack(app);
     new ApiGatewayAccountStack(app);
+    new CiAccessStack(app);
     applyNag(app);
     return app;
 }
