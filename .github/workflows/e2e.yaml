@@ -37,10 +37,13 @@ jobs:
           aws-region: us-west-2
           mask-aws-account-id: true
 
+      - name: Generate schemas
+        run: npm run generate:schemas
+
       - name: Deploy Storefront Stacks
         uses: fushinoryuu/gha-workflows/.github/actions/cdk-bootstrap-and-deploy@BEP-59-deploy-and-destroy-actions
         with:
-          stack-names: Orders
+          stack-names: Platform,Orders
           aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           aws-region: us-west-2
           run-bootstrap: false
