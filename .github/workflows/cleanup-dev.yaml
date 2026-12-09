@@ -1,0 +1,52 @@
+name: Clean up dev
+
+on:
+  schedule:
+    # Each night, 02:17 in Denver in winter.
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: Destroy the stacks of dev if none changed for this many hours
+        type: number
+        default: 3
+
+# The group of the end-to-end runs, so nothing is destroyed while a run uses it.
+concurrency:
+  group: storefront-dev
+  queue: max
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: us-west-2
+          mask-aws-account-id: true
+
+      - id: dev
+        run: npm run check:dev-idle
+        env:
+          # Empty on the schedule, which means 3.
+          HOURS: ${{ inputs.hours }}
+
+      - if: steps.dev.outputs.idle == 'true'
+        run: npm run destroy:ci

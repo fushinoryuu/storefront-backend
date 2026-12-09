@@ -1,0 +1,72 @@
+name: End to end
+
+on:
+  pull_request:
+
+# One run at a time deploys to dev. Every run waits its turn, and none is cancelled by a newer one (decision 0006).
+concurrency:
+  group: storefront-dev
+  queue: max
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  e2e:
+    # A fork cannot get the role, and a Dependabot branch does not deploy (docs/conventions.md).
+    if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The role trusts only jobs of this environment.
+    environment: dev
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: us-west-2
+          mask-aws-account-id: true
+
+      - run: npm run deploy:ci
+
+      - run: npm run get-api-keys -- --stage dev
+
+      - run: npm run test:e2e:ci
+        env:
+          TEST_ENV: dev
+
+  # A job of its own, so that a cancelled run still gets all the time it needs to destroy.
+  teardown:
+    needs: e2e
+    if: always() && needs.e2e.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
+          aws-region: us-west-2
+          mask-aws-account-id: true
+
+      - run: npm run destroy:ci
