@@ -36,6 +36,8 @@
     "destroy:orders": "cdk destroy --profile storefront Orders",
     "deploy:ci-access": "cdk deploy --profile storefront CiAccess --require-approval never",
     "destroy:ci-access": "cdk destroy --profile storefront CiAccess",
+    "predeploy:ci": "npm run generate:schemas",
+    "deploy:ci": "cdk deploy -c stage=dev Platform Orders --require-approval never",
     "predestroy:ci": "npm run generate:schemas",
     "destroy:ci": "cdk destroy -c stage=dev Orders Platform --force",
     "check:dev-idle": "tsx scripts/check-dev-idle.ts"
