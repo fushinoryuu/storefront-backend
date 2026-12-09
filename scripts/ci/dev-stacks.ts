@@ -2,7 +2,7 @@ import { CloudFormationClient, DescribeStacksCommand } from '@aws-sdk/client-clo
 import { stages } from '../../infra/lib/config/stages';
 import { stackName } from '../../infra/lib/naming';
 
-/** The services whose stacks CI deploys to `dev` and removes (`deploy:ci` and `destroy:ci`). */
+/** The services whose stacks CI deploys to `dev` (the `End to end` workflow) and removes (`destroy:ci`). */
 export const ciServices = ['Platform', 'Orders'] as const;
 
 /** When a stack last changed, or `undefined` when there is no such stack. */
