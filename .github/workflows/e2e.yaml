@@ -43,7 +43,7 @@ jobs:
           stack-names: Orders
           aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
           aws-region: us-west-2
-          run-bootstrap: true
+          run-bootstrap: false
           context: stage=dev
 
       - run: npm run get-api-keys -- --stage dev
