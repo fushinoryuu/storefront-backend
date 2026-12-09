@@ -89,6 +89,27 @@ npm run get-api-keys -- --stage dev
 
 The command reads the ids from `/storefront/<stage>/platform/<kind>-api-key-id` and the values from API Gateway, and writes `.api-keys/<stage>.json`, readable only by you. It prints the kinds and the path, never a value. The `dev` stack is destroyed after each test run, so its keys change on every deploy and the command has to run again.
 
+## CI access
+
+The `Storefront-CiAccess` stack lets GitHub Actions into the account with no stored key: the identity provider of GitHub (an account can hold one) and the role `storefront-ci-deploy`. It belongs to no stage and costs nothing. Deploy it once:
+
+```sh
+npm run deploy:ci-access
+```
+
+It prints the ARN of the role. Save it as the repository secret `AWS_CI_ROLE_ARN` (GitHub: **Settings**, **Secrets and variables**, **Actions**). It is not a key. It is a secret so that the account number stays out of the logs of a public repository.
+
+- **Who can use the role:** a job of this repository that names the GitHub environment `dev`. A pull request from a fork gets no token. Anyone who can push a branch here can run such a job.
+- **What the role can do:** deploy and destroy through the deploy and file publishing roles of the CDK bootstrap, read the SSM parameters and API keys of `dev`, and read when the stacks of `dev` last changed.
+- **What that amounts to:** the role is an administrator in effect. CloudFormation deploys with the execution role of the bootstrap, which has `AdministratorAccess`, so a job that holds the role can deploy anything, in `prod` too. Do not run code you do not trust in such a job.
+
+Two workflows use it:
+
+- `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request, except from a fork or a Dependabot branch. It deploys `Platform` and `Orders` to `dev`, runs the end-to-end tests and destroys both, also when a test fails or the run is cancelled. It destroys stacks of `dev` that someone deployed by hand.
+- `Clean up dev` (`.github/workflows/cleanup-dev.yaml`) runs each night, and destroys the stacks of `dev` when none of them changed for 3 hours. It can be started by hand with another number of hours. GitHub turns a schedule off in a public repository after 60 days without activity.
+
+Both wait for each other in one concurrency group, so only one of them changes `dev` at a time.
+
 ## Alarm emails
 
 The alarm topic of the platform stack emails the addresses in the `ALARM_RECIPIENTS` environment variable, a comma-separated list. It is read when the stack is built, so no address is in the repo. Each address gets a confirmation email from AWS, and has to follow its link before it receives anything.

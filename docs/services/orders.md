@@ -41,7 +41,7 @@ npm run get-api-keys -- --stage dev
 npm run test:e2e:dev
 ```
 
-`test:e2e:dev` always calls `dev`, whatever `TEST_ENV` holds in the shell. `test:e2e:ci` takes the stage from `TEST_ENV`, the library's variable, and calls `dev` when it is not set. It is for CI, which does not run the suite yet. Every test sends a `POST`, which the library refuses for `prod` before it is sent, so there the tests fail.
+`test:e2e:dev` always calls `dev`, whatever `TEST_ENV` holds in the shell. `test:e2e:ci` takes the stage from `TEST_ENV`, the library's variable, and calls `dev` when it is not set. The `End to end` workflow runs it on every pull request, after deploying the stacks and before destroying them, so it also destroys stacks of `dev` that were deployed by hand (`docs/aws-setup.md`). Every test sends a `POST`, which the library refuses for `prod` before it is sent, so there the tests fail.
 
 Before each test file the base URL is read from SSM and the key from `.api-keys/<stage>.json`, and both are put in the variables that the library reads (`TESTCLIENT_<STAGE>_ORDERS_SERVICE_BASE_URL` and `TESTCLIENT_<STAGE>_TESTS_API_KEY`), in place of whatever the shell had in them (`tests/e2e/support/environment.ts`). A deploy of `Platform` after a destroy makes new keys, so run `get-api-keys` again. A run places one order. Its correlation id and its `Idempotency-Key` start with `e2e-<run id>`, and the name of each test shows the run id. Orders have no delete, so the order stays until the stack is destroyed.
 

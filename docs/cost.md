@@ -66,7 +66,7 @@ The teardown is planned for Phase 6, which builds and rehearses it. The order be
 
 **A full teardown.** It takes `prod` down and loses its data:
 
-1. Destroy the `prod` service stacks (`Shipping`, `Orders`, `Customers`), then `Platform`, then `Secrets`, which also holds the key of `dev`.
+1. Destroy the `prod` service stacks (`Shipping`, `Orders`, `Customers`), then `Platform`, then `Secrets`, which also holds the key of `dev`, and `CiAccess`.
 2. Turn off CloudFormation termination protection on `Storefront-prod-Database`, and destroy it last. Every other stack is destroyed by one command, with nothing left behind. The cluster is the exception: decision 0007 has it `RETAIN`, so deleting the stack would not delete the cluster, and the ticket that builds the stack settles that and whether a final snapshot is taken. If the cluster is kept, remove it by hand, and decide first whether a final snapshot is worth keeping.
 3. Check that nothing is left (the list below).
 

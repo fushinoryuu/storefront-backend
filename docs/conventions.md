@@ -74,7 +74,7 @@ Dependabot (`.github/dependabot.yml`) checks the npm packages and the GitHub Act
 - Before merging a dependency pull request, the reviewer:
   - for a pinned package, reads the decision record that names it (0004 for the generator), including the versions it was checked against;
   - for `@aws-lambda-powertools/logger` and `@launchdarkly/node-server-sdk`, reads the Node.js support that decisions 0010 and 0011 checked, and checks it again when the Lambda runtime moves to a newer Node.js;
-  - for `spec-driven-test-client`, knows that CI only typechecks the end-to-end tests against it and calls no deployed stage, so a new version is not seen to work until someone runs `npm run test:e2e:dev`;
+  - for `spec-driven-test-client`, knows that a Dependabot branch skips the end-to-end run, so CI only typechecks the tests against the new version and calls no deployed stage with it, and it is not seen to work until someone runs `npm run test:e2e:dev` or another pull request runs;
   - runs the seven commands under [Pull requests](#pull-requests). CI runs them too, and the reviewer reads the result.
 - A grouped pull request holds many packages, so the reviewer reads the list of packages in it.
 - TypeScript stays on 6.x (decision 0004), and the `ignore` rule in `dependabot.yml` keeps Dependabot from proposing 7. It names when to remove the rule.
