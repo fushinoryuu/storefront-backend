@@ -68,17 +68,17 @@ Extend the Phase 0 workflow so every pull request runs:
   - [ ] Remaining: after a deploy of `prod`.
 - [ ] Publish the specs and the stage manifest as artifacts after a successful `dev` deploy (Phase 5).
 - [ ] Concurrency control so two deployments to the same stage never run at once. This also protects the shared database, which every run uses, including `prod`. Use one concurrency group for all runs so pull requests on two branches queue and never collide on stack names. By default only one run can wait in a group, and a newer waiting run replaces an older one. Use `queue: max` (up to 100 waiting runs) without `cancel-in-progress`, so no run is replaced and a deploy is never cancelled halfway (decision 0006).
-  - [x] Done: the two workflows that change `dev` share one group, with `queue: max` and without `cancel-in-progress`.
+  - [x] Done: the two workflows that change `dev` share one group, with `queue: max` and without `cancel-in-progress`. A run was seen to wait for the cleanup on 2026-12-10.
   - [ ] Remaining: the deploy of `prod` joins the group when it is built.
 - [ ] Two deploy modes. The fast mode deploys the `dev` per-run stacks against the shared database stack and runs the tests, and leaves the per-run stacks to the teardown below. The full mode also destroys and recreates the database stack (removing its termination protection first) and then redeploys `prod`. It runs on demand or occasionally to prove a from-scratch deploy still works, and it takes `prod` down for 10 to 15 minutes and wipes its data.
   - [x] Done: the fast mode, for `Platform` and `Orders`.
   - [ ] Remaining: the database stack in the fast mode, and the full mode.
 - [ ] Pull request runs use a database schema named from the Jira ticket key in the branch name. `prod` uses the `main` schema, which is never dropped.
 - [ ] A teardown runs at once when the deploy fails or is cancelled. After a deploy that worked the stacks stay up, also when a test fails. The teardown first cleans the PR's schema through the Flyway runner, because the runner is destroyed with its stack, then destroys an explicit list of the `dev` per-run stacks. It never touches the `prod` stage, the database stack or the `main` schema.
-  - [ ] Built, not yet seen to run: the `teardown-on-error` job destroys `Orders` and `Platform` when the deploy fails or is cancelled.
+  - [x] Done: the `teardown-on-error` job destroys `Orders` and `Platform` when the deploy fails or is cancelled. Seen on 2026-12-10, for a deploy that was cancelled while it created `Platform`.
   - [ ] Remaining: cleaning the schema of the pull request, and the stacks of the later services.
 - [ ] Closing a pull request runs the same teardown, so its stacks do not stay up and cost money. If the runner is already gone, the schema is dropped through the Data API. Nothing destroys stacks on a schedule.
-  - [ ] Built, not yet seen to run: closing a pull request to `main` destroys `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`).
+  - [x] Done: closing a pull request to `main` destroys `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`), seen on 2026-12-10.
   - [ ] Remaining: dropping the schema, and the stacks of the later services.
 - [ ] The integration tests in this repo, which use the library's generated clients (Phase 5), run in the pull request flow like every other test. The library is installed as a dev dependency from its published package, so the workflow does not check out the library repository. The tests run in this repository's concurrency group and use this repository's `dev` stacks and `dev` LaunchDarkly environment.
   - [x] Done: the orders tests run in the pull request run, with the published package, in the concurrency group, against the stacks that the run deployed to `dev`.

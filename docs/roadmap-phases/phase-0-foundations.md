@@ -136,7 +136,7 @@ The harder ones are settled in their records:
 - [ ] Pull request runs deploy to `dev` and test. Every per-run stack is destroyed when the deploy fails or is cancelled, or when a pull request is closed. The `prod` stage stays up, including the shared database stack, because creating the cluster takes 10 to 15 minutes and a paused cluster costs storage only. `prod` also keeps its own Flyway runner and Secrets Manager interface endpoint (about $7 a month, see `docs/cost.md`) for as long as it is deployed. A pull request also drops its own database schema before the stacks are destroyed. Document the full teardown too, which first removes termination protection from the database stack.
   - [x] Done: one run by hand of `Platform` and `Orders` (deploy, test, destroy) on 2026-12-03, and the full teardown is written in `docs/cost.md`.
   - [x] Done: every pull request to `main` deploys `Platform` and `Orders` to `dev` and tests them (`docs/aws-setup.md`).
-  - [ ] Built, not yet seen to run: closing a pull request destroys them.
+  - [x] Done: closing a pull request destroys them, seen on 2026-12-10.
   - [ ] Remaining: the database stack, the stacks of the later services in the pull request run, and dropping the schema of a pull request.
 - [x] `docs/cost.md` records expected idle and active cost behavior in words, with a note to check current AWS pricing when you build, since prices change.
 
