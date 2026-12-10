@@ -106,7 +106,7 @@ It prints the ARN of the role. Save it as the repository secret `AWS_CI_ROLE_ARN
 Two workflows use it. They deploy and destroy with the `cdk-deploy` and `cdk-destroy` actions of [`fushinoryuu/gha-workflows`](https://github.com/fushinoryuu/gha-workflows).
 
 - `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request to `main`, except from a fork or a Dependabot branch. It deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests. It destroys the stacks only when the deploy fails or is cancelled, so after a deploy that worked they stay up, also when a test fails.
-- `Cleanup up e2e testing stacks` (`.github/workflows/e2e-cleanup.yaml`) runs when a pull request to `main` is closed, merged or not, and destroys the stacks of `dev`, also ones that someone deployed by hand.
+- `Cleanup up e2e testing stacks` (`.github/workflows/e2e-cleanup.yaml`) runs when a pull request to `main` is closed, merged or not, except from a fork or a Dependabot branch. It destroys the stacks of `dev`, also ones that someone deployed by hand.
 
 Both wait for each other in one concurrency group, so only one of them changes `dev` at a time. A stack that stays up costs money while idle ([cost.md](cost.md)).
 

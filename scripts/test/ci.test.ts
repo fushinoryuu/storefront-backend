@@ -34,4 +34,8 @@ describe('what CI deploys and destroys', () => {
         expect(workflow).toContain('context: stage=dev\n');
         expect(workflow).not.toContain('stage=prod');
     });
+
+    it.each(['e2e.yaml', 'e2e-cleanup.yaml'])('gives %s no AWS role for a fork or a Dependabot branch', (file) => {
+        expect(read(`.github/workflows/${file}`)).toContain("    if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'dependabot/')\n");
+    });
 });
