@@ -153,7 +153,8 @@ LaunchDarkly, on its free Developer plan, instead of AWS AppConfig (it is the mo
 - [ ] Dependabot version updates for npm and GitHub Actions, security alerts and security updates on, and the rules for its pull requests in `docs/conventions.md` (Dependencies).
   - [x] Done: `.github/dependabot.yml` (weekly, minor and patch grouped, TypeScript kept below 7), the conventions, and the lockfile updates that fix the alerts an update can fix.
   - [x] Done: npm pull requests have opened and passed CI, and none proposed TypeScript 7 (checked on 2026-12-03).
-  - [ ] Remaining: a pull request for the GitHub Actions has not been seen, and every alert open on the first day is fixed or dismissed with a reason.
+  - [x] Done: every alert open on the first day is fixed. The last three, in `js-yaml`, needed `overrides` in `package.json`, because the package that uses it asks for one exact old version.
+  - [ ] Remaining: a pull request for the GitHub Actions has not been seen.
 
 ## Tasks summary
 
