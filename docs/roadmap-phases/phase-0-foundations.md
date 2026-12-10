@@ -82,7 +82,8 @@ Set up the repo and the AWS environment, put cost guardrails in place before any
   - [ ] The database stack, and `dev` reading its connection details.
 - [ ] Mark each stack in `stages.ts` as persistent, per-run or external (owned by another stage). In `dev` every stack except the database is per-run, and in `prod` every stack is persistent. A teardown script lists the per-run stacks explicitly instead of destroying everything.
   - [x] `stages.ts` marks every stack as `persistent`, `per-run` or `external`: in `dev` every stack except `Database` is `per-run`, and in `prod` every stack is `persistent`.
-  - [ ] The teardown script that lists the per-run stacks explicitly (Phase 6).
+  - [x] Done: the teardowns of the pull request workflows list `Orders` and `Platform` explicitly (`.github/workflows/`).
+  - [ ] Remaining: customers and shipping, when their stacks are built.
 
 ### 4. Conventions
 
@@ -134,7 +135,8 @@ The harder ones are settled in their records:
 - [x] A documented `cdk destroy` order and a list of resources that survive destroy (log groups with retention, snapshots, secrets pending deletion). It is in `docs/cost.md`, and Phase 6 builds and rehearses it.
 - [ ] Pull request runs deploy to `dev` and test. Every per-run stack is destroyed when the deploy fails or is cancelled, or when a pull request is closed. The `prod` stage stays up, including the shared database stack, because creating the cluster takes 10 to 15 minutes and a paused cluster costs storage only. `prod` also keeps its own Flyway runner and Secrets Manager interface endpoint (about $7 a month, see `docs/cost.md`) for as long as it is deployed. A pull request also drops its own database schema before the stacks are destroyed. Document the full teardown too, which first removes termination protection from the database stack.
   - [x] Done: one run by hand of `Platform` and `Orders` (deploy, test, destroy) on 2026-12-03, and the full teardown is written in `docs/cost.md`.
-  - [ ] Remaining: the pipeline that does it (slice E), the database stack, and dropping the schema of a pull request.
+  - [x] Done: every pull request to `main` deploys `Platform` and `Orders` to `dev` and tests them, and closing it destroys them (`docs/aws-setup.md`).
+  - [ ] Remaining: the database stack, the stacks of the later services in the pull request run, and dropping the schema of a pull request.
 - [x] `docs/cost.md` records expected idle and active cost behavior in words, with a note to check current AWS pricing when you build, since prices change.
 
 ### 7. Minimal CI

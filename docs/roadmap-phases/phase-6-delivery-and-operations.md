@@ -2,7 +2,7 @@
 
 Make the system deployable by a pipeline instead of by hand, observable when it misbehaves, safe by default, and cheap to leave running. This is the phase that makes the project look like something a team could operate.
 
-Slice E pulls the pull request run forward (see Slices in [ROADMAP.md](../ROADMAP.md)): task 2, the deployment role, and the pull request parts of task 3. Slice B adds the PostgreSQL container to CI, for the box in task 1 about repository tests that need containers. The rest of this phase comes after the slices.
+Slice E pulls the pull request run forward (see Slices in [ROADMAP.md](../ROADMAP.md)): task 2, the deployment role, and the pull request parts of task 3. Much of that is built already for `Platform` and `Orders`. Slice B adds the PostgreSQL container to CI, for the box in task 1 about repository tests that need containers. The rest of this phase comes after the slices.
 
 ## Goals
 
@@ -45,25 +45,44 @@ Extend the Phase 0 workflow so every pull request runs:
 
 ### 2. AWS access from CI without long-lived keys
 
-- [ ] A GitHub OIDC identity provider and IAM roles that trust only this repository (and specific branches or environments).
+- [x] A GitHub OIDC identity provider and IAM roles that trust only this repository (and specific branches or environments).
+  - [x] Done: the `CiAccess` stack has the provider and a deployment role that only a job of this repository in the GitHub environment `dev` can assume (`docs/aws-setup.md`). Pull request runs used it on 2026-12-09.
 - [ ] One role for pull request `cdk diff` (read-only), one for deployment (scoped to deploying these stacks, not administrator).
+  - [x] Done: a deployment role, which itself can only hand deploys to the CDK bootstrap and read what the tests of `dev` need.
+  - [ ] Remaining: the read-only role for `cdk diff`, and limiting what a deploy can do. The deployment role is an administrator in effect, because the bootstrap deploys with `AdministratorAccess`.
 - [ ] The schema cleanup job needs permission to run statements through the Data API on the cluster and to read its secret. Scope that to this cluster and secret only, and separate it from the deployment role if practical.
 - [ ] Document the role boundaries and what each is allowed to do.
+  - [x] Done: the deployment role (`docs/aws-setup.md`, CI access).
+  - [ ] Remaining: the roles that are not made yet.
 
 ### 3. Deployment pipeline
 
 - [ ] On a pull request: deploy the per-run stacks to `dev` against the shared database stack and run the tests (the teardown is below). This is the gate before a merge.
+  - [x] Done: every pull request to `main`, except from a fork or a Dependabot branch, deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests (`.github/workflows/e2e.yaml`), seen on 2026-12-09.
+  - [ ] Remaining: the database stack and the stacks of the later services, and requiring the run before a merge (the branch rules of `main` do not list it).
 - [ ] On merge to the main branch: deploy to `prod` with the stack order platform, customers, orders, shipping (use stack dependencies so CDK orders them). `prod` is never torn down by a pipeline.
 - [ ] After deployment, run the deployed smoke checks and the end-to-end tests against `prod`. A failure marks the deployment as failed and is reported.
 - [ ] Optional: make the `prod` deployment wait for a manual approval (a protected GitHub environment), to show the pattern. Decide whether the delay is worth it, because it keeps `prod` behind `main` until someone approves.
 - [ ] The key retrieval script runs after deployment and updates the secrets the tests read.
+  - [x] Done: in the pull request run, `get-api-keys` runs after the deploy and writes the key file that the tests read.
+  - [ ] Remaining: after a deploy of `prod`.
 - [ ] Publish the specs and the stage manifest as artifacts after a successful `dev` deploy (Phase 5).
 - [ ] Concurrency control so two deployments to the same stage never run at once. This also protects the shared database, which every run uses, including `prod`. Use one concurrency group for all runs so pull requests on two branches queue and never collide on stack names. By default only one run can wait in a group, and a newer waiting run replaces an older one. Use `queue: max` (up to 100 waiting runs) without `cancel-in-progress`, so no run is replaced and a deploy is never cancelled halfway (decision 0006).
+  - [x] Done: the two workflows that change `dev` share one group, with `queue: max` and without `cancel-in-progress`.
+  - [ ] Remaining: the deploy of `prod` joins the group when it is built.
 - [ ] Two deploy modes. The fast mode deploys the `dev` per-run stacks against the shared database stack and runs the tests, and leaves the per-run stacks to the teardown below. The full mode also destroys and recreates the database stack (removing its termination protection first) and then redeploys `prod`. It runs on demand or occasionally to prove a from-scratch deploy still works, and it takes `prod` down for 10 to 15 minutes and wipes its data.
+  - [x] Done: the fast mode, for `Platform` and `Orders`.
+  - [ ] Remaining: the database stack in the fast mode, and the full mode.
 - [ ] Pull request runs use a database schema named from the Jira ticket key in the branch name. `prod` uses the `main` schema, which is never dropped.
 - [ ] A teardown runs at once when the deploy fails or is cancelled. After a deploy that worked the stacks stay up, also when a test fails. The teardown first cleans the PR's schema through the Flyway runner, because the runner is destroyed with its stack, then destroys an explicit list of the `dev` per-run stacks. It never touches the `prod` stage, the database stack or the `main` schema.
+  - [ ] Built, not yet seen to run: the `teardown-on-error` job destroys `Orders` and `Platform` when the deploy fails or is cancelled.
+  - [ ] Remaining: cleaning the schema of the pull request, and the stacks of the later services.
 - [ ] Closing a pull request runs the same teardown, so its stacks do not stay up and cost money. If the runner is already gone, the schema is dropped through the Data API. Nothing destroys stacks on a schedule.
+  - [x] Done: closing a pull request to `main` destroys `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`).
+  - [ ] Remaining: dropping the schema, and the stacks of the later services.
 - [ ] The integration tests in this repo, which use the library's generated clients (Phase 5), run in the pull request flow like every other test. The library is installed as a dev dependency from its published package, so the workflow does not check out the library repository. The tests run in this repository's concurrency group and use this repository's `dev` stacks and `dev` LaunchDarkly environment.
+  - [x] Done: the orders tests run in the pull request run, with the published package, in the concurrency group, against the stacks that the run deployed to `dev`.
+  - [ ] Remaining: the tests of the later services. No test reads a feature flag yet, so the `dev` LaunchDarkly environment is not used.
 - [ ] Rollback approach documented: CloudFormation rolls back failed deployments automatically, and for a bad but successful deployment you redeploy the previous commit. Note Lambda versions and aliases as a stretch for traffic shifting.
 - [ ] Alternative: CDK Pipelines instead of GitHub Actions. Record which you chose and why.
 

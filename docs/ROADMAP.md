@@ -200,7 +200,8 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 
 - [ ] End-to-end flows, including failure cases (built slice by slice, from slice A)
   - [x] Done: the harness (`npm run test:e2e:dev`) and the orders flows of slice A, passed against `dev` on 2026-12-03 (`docs/services/orders.md`)
-  - [ ] Remaining: the flows of slices B to D, and the suite in CI (slice E)
+  - [x] Done: the suite runs on every pull request to `main`, against the `Platform` and `Orders` stacks that the run deploys to `dev`
+  - [ ] Remaining: the flows of slices B to D, and the later services in that run (slice E)
 - [ ] API conformance tests against the specs
 - [ ] Event contract tests for producers and consumers
 - [ ] Stage manifest, spec versioning process and CI artifact for the library project, the planned v1.1.0 change, and a real `/v2` served next to `/v1`
@@ -208,6 +209,8 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 ### Phase 6: Delivery and operations
 
 - [ ] CI/CD with OIDC, PR runs deploy to `dev` and test, closing a PR tears the stacks down, a merge to `main` deploys `prod` (optionally behind an approval), and a fast mode that leaves `prod` and its database alone (the pull request run comes first, in slice E)
+  - [x] Done: GitHub Actions gets into the account through OIDC. Every pull request to `main` deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests, and closing it destroys them (`docs/aws-setup.md`)
+  - [ ] Remaining: the database and the later services, the `cdk diff` comment and its read-only role, the deploy of `prod` on merge, and the full mode
 - [ ] Dashboards, alarms, tracing
   - [x] Done: the alarms of the APIs, functions, event consumer construct and orders table, and X-Ray on the functions
   - [ ] Remaining: dashboards, the other alarms, tracing on the APIs, saved log queries, the canary and the business metrics
