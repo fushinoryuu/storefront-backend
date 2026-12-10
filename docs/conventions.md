@@ -8,6 +8,7 @@ How we name things, record decisions and work with Git. The rules for the OpenAP
 - Leave physical names out and let CloudFormation generate them (no `bucketName`, `tableName` or `functionName`). Generated names include the stack name, so stage and service are already in them. A fixed name also stops CloudFormation from replacing the resource when a change needs it.
 - When a name has to be fixed, because another stack or an outside tool looks it up, use `storefront-<stage>-<service>-<purpose>` in lowercase, for example `storefront-dev-platform-bus`.
 - SSM parameters are `/storefront/<stage>/<service>/<name>`, with a lowercase, hyphenated name, for example `/storefront/dev/platform/event-bus-name`.
+- A pull request gets its own copy of the `dev` stacks, named after its ticket, which goes after the stage in every name above: `Storefront-dev-bep123-Orders`, `storefront-dev-bep123-platform-bus` and `/storefront/dev/bep123/orders/base-url`. To CDK that is `-c stage=dev -c ticket=bep123`, and only `dev` has copies. The stage and the `stage` tag of a copy are still `dev`, and it uses the secrets of `dev`.
 - Construct ids inside a stack are PascalCase.
 
 ## Tags
@@ -32,7 +33,7 @@ Every error response from every service has the shape of the `Problem` schema in
 
 - Work happens on a branch from `main`. `main` changes only through a pull request.
 - A branch name starts with the Jira ticket key, then a short lowercase description: `BEP-123-add-address-api`.
-- Pipelines derive the pull request's database schema from the key at the start of the branch name:
+- Pipelines derive two names from the key at the start of the branch name: the ticket of the pull request's stacks (`BEP-123` becomes `bep123`, see [Resource naming](#resource-naming)) and its database schema:
   - lowercase, with the hyphen replaced by an underscore: `BEP-123` becomes `bep_123`;
   - at most 63 bytes, the PostgreSQL limit for an identifier;
   - the `main` branch uses the fixed schema `main`.

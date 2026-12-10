@@ -51,7 +51,7 @@ Then call `http://127.0.0.1:4010/v1/products`. One mock serves one spec, so run 
 
 Orders is the only service that is built. It serves `listProducts`, `createOrder` and `getOrder` under `/v1`, and `getHealth` and `getVersion` under `/v0`. `listOrders` and `cancelOrder` are not built yet.
 
-- **Stages.** `prod` is kept deployed. `dev` is not always up: a pull request run deploys it, and closing a pull request destroys it.
+- **Stages.** `prod` is kept deployed. `dev` is up only while someone has deployed it by hand. A pull request run deploys a copy of `dev` under names of its own, and closing the pull request destroys it.
 - **Base URLs.** The specs have no `servers` entry. The orders stack of a stage publishes its base URL in SSM, so reading it takes access to the AWS account:
 
   ```

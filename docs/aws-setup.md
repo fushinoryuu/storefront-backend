@@ -105,10 +105,17 @@ It prints the ARN of the role. Save it as the repository secret `AWS_CI_ROLE_ARN
 
 Two workflows use it. They deploy and destroy with the `cdk-deploy` and `cdk-destroy` actions of [`fushinoryuu/gha-workflows`](https://github.com/fushinoryuu/gha-workflows).
 
-- `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request to `main`, except from a fork or a Dependabot branch. It deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests. It destroys the stacks only when the deploy fails or is cancelled, so after a deploy that worked they stay up, also when a test fails.
-- `Cleanup up e2e testing stacks` (`.github/workflows/e2e-cleanup.yaml`) runs when a pull request to `main` is closed, merged or not, except from a fork or a Dependabot branch. It destroys the stacks of `dev`, also ones that someone deployed by hand.
+- `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request to `main`, except from a fork or a Dependabot branch. It deploys a copy of `Platform` and `Orders` of `dev` that belongs to the pull request, and runs the end-to-end tests against it. It destroys the copy only when the deploy fails or is cancelled, so after a deploy that worked it stays up, also when a test fails.
+- `Cleanup up e2e testing stacks` (`.github/workflows/e2e-cleanup.yaml`) runs when a pull request to `main` is closed, merged or not, except from a fork or a Dependabot branch. It destroys the copy of that pull request and nothing else.
 
-Both wait for each other in one concurrency group, so only one of them changes `dev` at a time. A stack that stays up costs money while idle ([cost.md](cost.md)).
+The copy is named after the ticket at the start of the branch name: a branch `BEP-123-add-address-api` deploys `Storefront-dev-bep123-Platform` and `Storefront-dev-bep123-Orders` ([conventions.md](conventions.md)). On a branch with no ticket key both workflows fail before they touch AWS. The runs of one ticket, and its cleanup, wait for each other, and different tickets run at the same time. Two pull requests with the same ticket share one copy, so closing either of them destroys it.
+
+A stack that stays up costs money while idle ([cost.md](cost.md)). Nothing but the cleanup destroys a copy, so after a cleanup that failed, destroy it by hand:
+
+```
+npm run destroy:orders -- -c stage=dev -c ticket=bep123
+npm run destroy:platform -- -c stage=dev -c ticket=bep123
+```
 
 ## Alarm emails
 

@@ -67,7 +67,7 @@ Set up the repo and the AWS environment, put cost guardrails in place before any
 ### 3. Stages
 
 - [x] A `stages.ts` file holds a typed config per stage: stack name prefix, removal policy, log retention, Aurora capacity settings, simulated carrier timings and alarm recipients.
-- [ ] `dev`: where pull request runs deploy and test, and where closing a pull request tears the stacks down. Everything is destroyable (`RemovalPolicy.DESTROY`) with short log retention. It has no database stack of its own: it uses the Aurora cluster owned by `prod`, with one schema per pull request.
+- [ ] `dev`: where pull request runs deploy and test, each with stacks of its own, which closing the pull request tears down. Everything is destroyable (`RemovalPolicy.DESTROY`) with short log retention. It has no database stack of its own: it uses the Aurora cluster owned by `prod`, with one schema per pull request.
   - [x] `stages.ts` sets the `dev` values: `DESTROY`, one week of log retention, `Database` marked `external` and `databaseStage` set to `prod`.
   - [x] Done: `Platform` and `Orders` are built, and were deployed to `dev` and destroyed with nothing left (`docs/services/orders.md`).
   - [ ] Remaining: the per-run stacks of customers and shipping (Phases 2 and 4), and the schema per pull request in the shared cluster.
