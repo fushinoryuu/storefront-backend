@@ -209,7 +209,8 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 ### Phase 6: Delivery and operations
 
 - [ ] CI/CD with OIDC, PR runs deploy to `dev` and test, closing a PR tears the stacks down, a merge to `main` deploys `prod` (optionally behind an approval), and a fast mode that leaves `prod` and its database alone (the pull request run comes first, in slice E)
-  - [x] Done: GitHub Actions gets into the account through OIDC. Every pull request to `main` deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests, and closing it destroys them (`docs/aws-setup.md`)
+  - [x] Done: GitHub Actions gets into the account through OIDC. Every pull request to `main` deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests (`docs/aws-setup.md`)
+  - [ ] Built, not yet seen to run: closing a pull request destroys those stacks
   - [ ] Remaining: the database and the later services, the `cdk diff` comment and its read-only role, the deploy of `prod` on merge, and the full mode
 - [ ] Dashboards, alarms, tracing
   - [x] Done: the alarms of the APIs, functions, event consumer construct and orders table, and X-Ray on the functions

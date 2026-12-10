@@ -40,7 +40,7 @@ Run these from the repo root:
 | `npm run deploy:ci-access`            | Deploy the `CiAccess` stack, which lets GitHub Actions into the account. Done once, by hand (`docs/aws-setup.md`)                                                                                                                                 |
 | `npm run destroy:ci-access`           | Destroy the `CiAccess` stack. The end-to-end and cleanup workflows then fail until it is deployed again                                                                                                                                           |
 
-The CDK app builds the stacks of a stage when it is given one: `npx cdk synth -c stage=dev` or `-c stage=prod`. Without a stage it builds only `Storefront-Secrets` and `Storefront-ApiGatewayAccount`, which belong to no stage.
+The CDK app builds the stacks of a stage when it is given one: `npx cdk synth -c stage=dev` or `-c stage=prod`. Without a stage it builds only `Storefront-Secrets`, `Storefront-ApiGatewayAccount` and `Storefront-CiAccess`, which belong to no stage.
 
 ## Layout
 

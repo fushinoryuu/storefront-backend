@@ -78,7 +78,7 @@ Extend the Phase 0 workflow so every pull request runs:
   - [ ] Built, not yet seen to run: the `teardown-on-error` job destroys `Orders` and `Platform` when the deploy fails or is cancelled.
   - [ ] Remaining: cleaning the schema of the pull request, and the stacks of the later services.
 - [ ] Closing a pull request runs the same teardown, so its stacks do not stay up and cost money. If the runner is already gone, the schema is dropped through the Data API. Nothing destroys stacks on a schedule.
-  - [x] Done: closing a pull request to `main` destroys `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`).
+  - [ ] Built, not yet seen to run: closing a pull request to `main` destroys `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`).
   - [ ] Remaining: dropping the schema, and the stacks of the later services.
 - [ ] The integration tests in this repo, which use the library's generated clients (Phase 5), run in the pull request flow like every other test. The library is installed as a dev dependency from its published package, so the workflow does not check out the library repository. The tests run in this repository's concurrency group and use this repository's `dev` stacks and `dev` LaunchDarkly environment.
   - [x] Done: the orders tests run in the pull request run, with the published package, in the concurrency group, against the stacks that the run deployed to `dev`.
