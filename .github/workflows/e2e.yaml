@@ -2,6 +2,8 @@ name: End to end
 
 on:
   pull_request:
+    branches:
+      - main
 
 # One run at a time deploys to dev. Every run waits its turn, and none is cancelled by a newer one (decision 0006).
 concurrency:
@@ -16,10 +18,16 @@ jobs:
   e2e:
     # A fork cannot get the role, and a Dependabot branch does not deploy (docs/conventions.md).
     if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'dependabot/')
+
     runs-on: ubuntu-latest
+
     timeout-minutes: 30
+
     # The role trusts only jobs of this environment.
     environment: dev
+
+    outputs:
+      deploy: ${{ steps.deploy.outcome }}
 
     steps:
       - uses: actions/checkout@v7
@@ -41,6 +49,7 @@ jobs:
         run: npm run generate:schemas
 
       - name: Deploy Storefront Stacks
+        id: deploy
         uses: fushinoryuu/gha-workflows/.github/actions/cdk-deploy@BEP-59-deploy-and-destroy-actions
         with:
           stack-names: Platform,Orders
@@ -52,10 +61,9 @@ jobs:
         env:
           TEST_ENV: dev
 
-  # A job of its own, so that a cancelled run still gets all the time it needs to destroy.
-  teardown:
+  teardown-on-error:
     needs: e2e
-    if: always() && needs.e2e.result != 'skipped'
+    if: always() && (needs.e2e.outputs.deploy == 'failure' || needs.e2e.outputs.deploy == 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: dev
