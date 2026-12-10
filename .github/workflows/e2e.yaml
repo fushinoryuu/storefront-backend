@@ -50,7 +50,7 @@ jobs:
 
       - name: Deploy Storefront Stacks
         id: deploy
-        uses: fushinoryuu/gha-workflows/.github/actions/cdk-deploy@BEP-59-deploy-and-destroy-actions
+        uses: fushinoryuu/gha-workflows/.github/actions/cdk-deploy@main
         with:
           stack-names: Platform,Orders
           context: stage=dev
@@ -88,7 +88,7 @@ jobs:
         run: npm run generate:schemas
 
       - name: Destroy Storefront Stacks
-        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@BEP-59-deploy-and-destroy-actions
+        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main
         with:
           stack-names: Orders,Platform
           context: stage=dev
