@@ -41,12 +41,9 @@ jobs:
         run: npm run generate:schemas
 
       - name: Deploy Storefront Stacks
-        uses: fushinoryuu/gha-workflows/.github/actions/cdk-bootstrap-and-deploy@BEP-59-deploy-and-destroy-actions
+        uses: fushinoryuu/gha-workflows/.github/actions/cdk-deploy@BEP-59-deploy-and-destroy-actions
         with:
           stack-names: Platform,Orders
-          aws-account-id: ${{ secrets.AWS_ACCOUNT_ID }}
-          aws-region: us-west-2
-          run-bootstrap: true
           context: stage=dev
 
       - run: npm run get-api-keys -- --stage dev
