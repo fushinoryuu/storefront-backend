@@ -154,4 +154,4 @@ An AWS Budget guards the spend before anything is deployed:
 
 ## What is not set up yet
 
-- The stacks of `prod`. `Secrets` and `ApiGatewayAccount` are deployed, and the `dev` platform stack was deployed on 2026-11-18 to check it. The platform stack of `prod` comes next.
+- The `Customers`, `Shipping` and `Database` stacks, which are not built yet. In `prod`, `Platform` and `Orders` are deployed.

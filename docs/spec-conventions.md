@@ -28,7 +28,7 @@ How the OpenAPI specs are written. The specs are the source of truth for the API
 - Business routes are under `/v1/...`. A later major is served next to it, under `/v2/...`.
 - The operational routes `/v0/health`, `/v0/health/ready` and `/v0/version` live in the `/v0` spec of each service. Health and version routes appear nowhere else, and a `/v0` spec holds nothing else. `v0` means operational, not part of the versioned business contract.
 - `info.version` is `x.y.z`, and its major matches the prefix. Exceptions: the `0.x` drafts of the first business version use `/v1`, and the `/v0` spec stays `0.x`. Drafts are `0.x`, and a spec becomes `1.0.0` when its service is implemented and matches it. Bump `info.version` on every change and tell the library project.
-- There is no `servers` entry. Base URLs come from the stage manifest.
+- There is no `servers` entry. A deployed service publishes its base URL in SSM ([spec-handoff.md](spec-handoff.md#calling-a-deployed-service)). The stage manifest, which will list the base URLs, is not published yet.
 - `GET /v0/version` reports `specVersions`, an object keyed by prefix whose keys equal the bundle file suffixes (`v0`, `v1`, `v2`).
 
 ## Operations
