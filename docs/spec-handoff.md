@@ -1,6 +1,6 @@
 # Spec hand-off
 
-For the people and projects that build on the Storefront API specs, mainly the `spec-driven-test-client` library, which generates typed clients from them. It says where the specs are, how they change, and what you cannot get yet. How the specs are written is in [spec-conventions.md](spec-conventions.md).
+For the people and projects that build on the Storefront API specs, mainly the `spec-driven-test-client` library, which generates typed clients from them. It says where the specs are, how they change, what you can call today and what you cannot get yet. How the specs are written is in [spec-conventions.md](spec-conventions.md).
 
 ## Where the specs are
 
@@ -34,7 +34,7 @@ Pull the files from a git ref of this repository, and record the commit and each
 
 ## Running a mock server
 
-Until real endpoints exist, a mock server can answer from a spec. [Prism](https://github.com/stoplightio/prism) works with these specs (checked with version 5.16.0):
+For a service or an operation that is not built yet, a mock server can answer from the spec. [Prism](https://github.com/stoplightio/prism) works with these specs (checked with version 5.16.0):
 
 ```
 npx @stoplight/prism-cli@5.16.0 mock specs/orders-service-v1.yaml -p 4010
@@ -47,10 +47,23 @@ Then call `http://127.0.0.1:4010/v1/products`. One mock serves one spec, so run 
 - To get a documented error, send `Prefer: code=409` (any status the route documents). The mock answers with that response's example.
 - The mock validates requests. A request that breaks the spec gets the route's 422 response when it documents one, else its 400 response, else a 422 that Prism makes up. On `createOrder` the route documents a 422 for an unknown customer, so the mock answers an invalid request there with the unknown customer example. The real service answers a request that breaks the spec with 400.
 
+## Calling a deployed service
+
+Orders is the only service that is built. It serves `listProducts`, `createOrder` and `getOrder` under `/v1`, and `getHealth` and `getVersion` under `/v0`. `listOrders` and `cancelOrder` are not built yet.
+
+- **Stages.** `prod` is kept deployed. `dev` is not always up: a pull request run deploys it, and closing a pull request destroys it.
+- **Base URLs.** The specs have no `servers` entry. The orders stack of a stage publishes its base URL in SSM, so reading it takes access to the AWS account:
+
+  ```
+  aws ssm get-parameter --name /storefront/prod/orders/base-url --query Parameter.Value --output text --region us-west-2 --profile storefront
+  ```
+
+- **API keys.** The platform stack of a stage creates three keys, one per kind of caller: `tests` (test suites and the library project), `services` (calls between services, never for tests) and `admin` (the shipping simulation route). `npm run get-api-keys -- --stage prod` writes their values to a local file that git ignores ([API keys](aws-setup.md#api-keys)). A stage that is destroyed and deployed again has new keys and a new base URL. Key values never appear in this repository.
+
 ## What is not available yet
 
-- **Base URLs.** The specs have no `servers` entry. No stage is deployed yet. Base URLs will be published per stage in a stage manifest (service names, base URLs, the names of the secrets that hold the keys, the spec versions deployed, and the feature flag keys), together with the bundled specs as a build artifact.
-- **API keys.** The platform stack creates three keys, one per kind of caller: `tests` (test suites and the library project), `services` (calls between services, never for tests) and `admin` (the shipping simulation route). Their values are generated on every deploy of a stage, so they change each time. A key retrieval script (`scripts/get-api-keys`) will read them after a deploy. Neither the stack nor the script exists yet. Key values never appear in this repository.
+- **Customers and shipping.** Neither service is built. Use the mock server for them.
+- **The stage manifest.** It will publish, per stage, the service names, base URLs, the names of the secrets that hold the keys, the spec versions deployed and the feature flag keys, together with the bundled specs as a build artifact.
 - **Planned spec changes.** The v1.1.0 and `/v2` specs are not written. See [spec-change-notes.md](spec-change-notes.md).
 
 ## Reporting a spec problem
