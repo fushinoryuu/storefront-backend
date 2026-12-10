@@ -28,18 +28,10 @@ describe('what CI deploys and destroys', () => {
         expect(workflow.indexOf('run: npm run generate:schemas')).toBeLessThan(workflow.indexOf('stack-names:'));
     });
 
-    it('is the same when a pull request is closed, the services before what they depend on', () => {
-        const workflow = read('.github/workflows/e2e-cleanup.yaml');
+    it.each(['e2e.yaml', 'e2e-cleanup.yaml'])('is the same in the destroy step of %s, the services before what they depend on', (file) => {
+        const workflow = read(`.github/workflows/${file}`);
         expect(workflow).toContain(`stack-names: ${[...services].reverse().join(',')}\n`);
         expect(workflow).toContain('context: stage=dev\n');
-    });
-
-    it('is the same in the destroy script', () => {
-        const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
-        const words = scripts['destroy:ci']!.split(' ');
-        expect(words).toContain('stage=dev');
-        expect(scripts['destroy:ci']).not.toContain('prod');
-        expect(words).toEqual(expect.arrayContaining(services));
-        expect(scripts['predestroy:ci']).toBe('npm run generate:schemas');
+        expect(workflow).not.toContain('stage=prod');
     });
 });

@@ -84,4 +84,11 @@ jobs:
           aws-region: us-west-2
           mask-aws-account-id: true
 
-      - run: npm run destroy:ci
+      - name: Generate schemas
+        run: npm run generate:schemas
+
+      - name: Destroy Storefront Stacks
+        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@BEP-59-deploy-and-destroy-actions
+        with:
+          stack-names: Orders,Platform
+          context: stage=dev
