@@ -1,15 +1,11 @@
-name: Clean up dev
+name: Cleanup up e2e testing stacks
 
 on:
-  schedule:
-    # Each night, 02:17 in Denver in winter.
-    - cron: '17 9 * * *'
-  workflow_dispatch:
-    inputs:
-      hours:
-        description: Destroy the stacks of dev if none changed for this many hours
-        type: number
-        default: 3
+  pull_request:
+    types:
+      - closed
+    branches:
+      - main
 
 # The group of the end-to-end runs, so nothing is destroyed while a run uses it.
 concurrency:
@@ -42,11 +38,11 @@ jobs:
           aws-region: us-west-2
           mask-aws-account-id: true
 
-      - id: dev
-        run: npm run check:dev-idle
-        env:
-          # Empty on the schedule, which means 3.
-          HOURS: ${{ inputs.hours }}
+      - name: Generate schemas
+        run: npm run generate:schemas
 
-      - if: steps.dev.outputs.idle == 'true'
-        run: npm run destroy:ci
+      - name: Destroy Storefront Stacks
+        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@BEP-59-deploy-and-destroy-actions
+        with:
+          stack-names: Orders,Platform
+          context: stage=dev
