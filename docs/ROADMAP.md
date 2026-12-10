@@ -163,7 +163,8 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 - [ ] Dependabot version updates and security alerts
   - [x] Done: the configuration for npm and GitHub Actions, the conventions for its pull requests, and the lockfile updates an update can fix
   - [x] Done: npm pull requests have opened and passed CI, and none proposed TypeScript 7
-  - [ ] Remaining: a pull request for the GitHub Actions, and the alerts open on the first day, each fixed or dismissed with a reason
+  - [x] Done: the alerts open on the first day are fixed, the last of them with `overrides` in `package.json`
+  - [ ] Remaining: a pull request for the GitHub Actions
 
 ### Phase 2: Customers (Aurora)
 
