@@ -79,12 +79,24 @@ describe.each(stageNames)('ServiceApi in %s', (stage) => {
         template.hasResourceProperties('AWS::ApiGateway::RestApi', { Name: `Storefront-${stage}-Customers`, EndpointConfiguration: { Types: ['REGIONAL'] } });
     });
 
-    it('has one stage, named after the deployment stage, with low default throttling for every method', () => {
+    it('has one stage, named after the deployment stage, with low default throttling for every method and a lower one for the two that need no key', () => {
+        const { defaultThrottle } = config.api;
+        // The numbers are written out, because they are what limits the bill when a stranger floods a route.
+        const keyless = { HttpMethod: 'GET', ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 };
+
         template.resourceCountIs('AWS::ApiGateway::Stage', 1);
         template.hasResourceProperties('AWS::ApiGateway::Stage', {
             StageName: stage,
-            MethodSettings: [{ HttpMethod: '*', ResourcePath: '/*', ThrottlingRateLimit: config.api.defaultThrottle.rateLimit, ThrottlingBurstLimit: config.api.defaultThrottle.burstLimit }]
+            MethodSettings: [
+                { HttpMethod: '*', ResourcePath: '/*', ThrottlingRateLimit: defaultThrottle.rateLimit, ThrottlingBurstLimit: defaultThrottle.burstLimit },
+                { ...keyless, ResourcePath: '/~1v0~1health' },
+                { ...keyless, ResourcePath: '/~1v0~1version' }
+            ]
         });
+    });
+
+    it('has no output, so that a deploy does not print the URL of the API in a public log', () => {
+        expect(template.findOutputs('*')).toEqual({});
     });
 
     it('logs every request to a log group that keeps logs for the retention of the stage', () => {

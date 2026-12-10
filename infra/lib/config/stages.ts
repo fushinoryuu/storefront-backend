@@ -32,6 +32,8 @@ export interface UsageLimits extends ThrottleLimits {
 export interface ApiLimits {
     /** Applies to every method of the stage and every caller, so a runaway test cannot flood a service. */
     readonly defaultThrottle: ThrottleLimits;
+    /** Replaces the default on `GET /v0/health` and `GET /v0/version`, which anybody can call, because they need no key. It covers all callers together, on each of the two routes. */
+    readonly keylessThrottle: ThrottleLimits;
     /** One usage plan per kind of API key (decision 0005). The plans carry these limits for the callers that hold the key. */
     readonly usagePlans: Readonly<Record<ApiKeyKind, UsageLimits>>;
 }
@@ -83,6 +85,7 @@ export interface StageConfig {
  */
 const apiLimits: ApiLimits = {
     defaultThrottle: { rateLimit: 50, burstLimit: 100 },
+    keylessThrottle: { rateLimit: 1, burstLimit: 5 },
     usagePlans: {
         services: { rateLimit: 50, burstLimit: 100, quotaPerDay: 100_000 },
         tests: { rateLimit: 20, burstLimit: 40, quotaPerDay: 20_000 },
