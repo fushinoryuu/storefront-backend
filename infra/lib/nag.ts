@@ -27,7 +27,11 @@ export const acknowledgements: readonly Acknowledgement[] = [
         path: 'ApiGatewayAccount/LoggingRole',
         id: 'AwsSolutions::AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs]',
         reason: 'The role needs the AWS managed policy for pushing logs to CloudWatch Logs, the one the API Gateway documentation names. It grants only log group and log stream writes, and the role can be assumed by API Gateway alone.'
-    }
+    },
+    ...[
+        ['ssm:<AWS::Region>:<AWS::AccountId>:parameter/storefront/dev/*', 'The names of the parameters of dev are made by the stacks that CI deploys, one for each service and key. The wildcard covers dev only.'],
+        ['apigateway:<AWS::Region>::/apikeys/*', 'The id of an API key is made at deploy time. A condition allows only the keys that are tagged as dev, and only reading them.']
+    ].map(([resource, reason]) => ({ path: 'CiAccess/Role/DefaultPolicy/Resource', id: `AwsSolutions::AwsSolutions-IAM5[Resource::arn:<AWS::Partition>:${resource}]`, reason: reason as string }))
 ];
 
 /**

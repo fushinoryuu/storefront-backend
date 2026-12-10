@@ -87,7 +87,28 @@ The platform stack of a stage owns three API Gateway keys, `tests`, `services` a
 npm run get-api-keys -- --stage dev
 ```
 
-The command reads the ids from `/storefront/<stage>/platform/<kind>-api-key-id` and the values from API Gateway, and writes `.api-keys/<stage>.json`, readable only by you. It prints the kinds and the path, never a value. The `dev` stack is destroyed after each test run, so its keys change on every deploy and the command has to run again.
+The command reads the ids from `/storefront/<stage>/platform/<kind>-api-key-id` and the values from API Gateway, and writes `.api-keys/<stage>.json`, readable only by you. It prints the kinds and the path, never a value. The `dev` stack is destroyed often, and a deploy after that makes new keys, so run the command again.
+
+## CI access
+
+The `Storefront-CiAccess` stack lets GitHub Actions into the account with no stored key: the identity provider of GitHub (an account can hold one) and the role `storefront-ci-deploy`. It belongs to no stage and costs nothing. Deploy it once:
+
+```sh
+npm run deploy:ci-access
+```
+
+It prints the ARN of the role. Save it as the repository secret `AWS_CI_ROLE_ARN` (GitHub: **Settings**, **Secrets and variables**, **Actions**). It is not a key. It is a secret so that the account number stays out of the logs of a public repository.
+
+- **Who can use the role:** a job of this repository that names the GitHub environment `dev`. A pull request from a fork gets no token. Anyone who can push a branch here can run such a job.
+- **What the role can do:** deploy and destroy through the deploy and file publishing roles of the CDK bootstrap, and read the SSM parameters and API keys of `dev`.
+- **What that amounts to:** the role is an administrator in effect. CloudFormation deploys with the execution role of the bootstrap, which has `AdministratorAccess`, so a job that holds the role can deploy anything, in `prod` too. Do not run code you do not trust in such a job.
+
+Two workflows use it. They deploy and destroy with the `cdk-deploy` and `cdk-destroy` actions of [`fushinoryuu/gha-workflows`](https://github.com/fushinoryuu/gha-workflows).
+
+- `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request to `main`, except from a fork or a Dependabot branch. It deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests. It destroys the stacks only when the deploy fails or is cancelled, so after a deploy that worked they stay up, also when a test fails.
+- `Cleanup up e2e testing stacks` (`.github/workflows/e2e-cleanup.yaml`) runs when a pull request to `main` is closed, merged or not, except from a fork or a Dependabot branch. It destroys the stacks of `dev`, also ones that someone deployed by hand.
+
+Both wait for each other in one concurrency group, so only one of them changes `dev` at a time. A stack that stays up costs money while idle ([cost.md](cost.md)).
 
 ## Alarm emails
 
@@ -105,7 +126,7 @@ Or set it for one command, which wins over the file:
 ALARM_RECIPIENTS=you@example.com npx cdk deploy --profile storefront -c stage=prod Platform
 ```
 
-- A `.env` file applies to every stage. Its stack is destroyed after every run, so a `dev` deploy with an address sends a new confirmation email each time. Deploy `dev` without the variable unless you are checking the subscription (with `ALARM_RECIPIENTS=` on the command line, an empty value wins over the file).
+- A `.env` file applies to every stage. The stacks of `dev` are destroyed often, so a `dev` deploy with an address sends a new confirmation email after each destroy. Deploy `dev` without the variable unless you are checking the subscription (with `ALARM_RECIPIENTS=` on the command line, an empty value wins over the file).
 - Have the variable on every deploy of a stage that has recipients. A deploy without it removes the subscription. When deploys move to a workflow (Phase 6), set it there once, as a repository variable, and it is always present. No file is needed there.
 - A value that is not an email address stops the build with a one-line message that does not repeat the value.
 
@@ -133,5 +154,4 @@ An AWS Budget guards the spend before anything is deployed:
 
 ## What is not set up yet
 
-- GitHub Actions access to AWS (an OIDC role). That arrives in Phase 6.
 - The stacks of `prod`. `Secrets` and `ApiGatewayAccount` are deployed, and the `dev` platform stack was deployed on 2026-11-18 to check it. The platform stack of `prod` comes next.

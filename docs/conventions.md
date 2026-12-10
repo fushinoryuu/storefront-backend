@@ -4,7 +4,7 @@ How we name things, record decisions and work with Git. The rules for the OpenAP
 
 ## Resource naming
 
-- A stack is named `Storefront-<stage>-<Service>`, for example `Storefront-dev-Customers`. `<stage>` is `dev` or `prod`, and `<Service>` is `Platform`, `Database`, `Customers`, `Orders` or `Shipping`. `stackName()` in `infra/lib/naming.ts` builds it, so use it instead of writing the string. The stacks that belong to no stage are `Storefront-Secrets` and `Storefront-ApiGatewayAccount` (`sharedStackName()`).
+- A stack is named `Storefront-<stage>-<Service>`, for example `Storefront-dev-Customers`. `<stage>` is `dev` or `prod`, and `<Service>` is `Platform`, `Database`, `Customers`, `Orders` or `Shipping`. `stackName()` in `infra/lib/naming.ts` builds it, so use it instead of writing the string. The stacks that belong to no stage are `Storefront-Secrets`, `Storefront-ApiGatewayAccount` and `Storefront-CiAccess` (`sharedStackName()`).
 - Leave physical names out and let CloudFormation generate them (no `bucketName`, `tableName` or `functionName`). Generated names include the stack name, so stage and service are already in them. A fixed name also stops CloudFormation from replacing the resource when a change needs it.
 - When a name has to be fixed, because another stack or an outside tool looks it up, use `storefront-<stage>-<service>-<purpose>` in lowercase, for example `storefront-dev-platform-bus`.
 - SSM parameters are `/storefront/<stage>/<service>/<name>`, with a lowercase, hyphenated name, for example `/storefront/dev/platform/event-bus-name`.
@@ -74,7 +74,7 @@ Dependabot (`.github/dependabot.yml`) checks the npm packages and the GitHub Act
 - Before merging a dependency pull request, the reviewer:
   - for a pinned package, reads the decision record that names it (0004 for the generator), including the versions it was checked against;
   - for `@aws-lambda-powertools/logger` and `@launchdarkly/node-server-sdk`, reads the Node.js support that decisions 0010 and 0011 checked, and checks it again when the Lambda runtime moves to a newer Node.js;
-  - for `spec-driven-test-client`, knows that CI only typechecks the end-to-end tests against it and calls no deployed stage, so a new version is not seen to work until someone runs `npm run test:e2e:dev`;
+  - for `spec-driven-test-client`, knows that a Dependabot branch skips the end-to-end run, so CI only typechecks the tests against the new version and calls no deployed stage with it, and it is not seen to work until someone runs `npm run test:e2e:dev` or another pull request runs;
   - runs the seven commands under [Pull requests](#pull-requests). CI runs them too, and the reviewer reads the result.
 - A grouped pull request holds many packages, so the reviewer reads the list of packages in it.
 - TypeScript stays on 6.x (decision 0004), and the `ignore` rule in `dependabot.yml` keeps Dependabot from proposing 7. It names when to remove the rule.

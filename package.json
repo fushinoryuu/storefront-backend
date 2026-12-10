@@ -33,7 +33,9 @@
     "deploy:platform": "cdk deploy --profile storefront Platform --require-approval never",
     "destroy:platform": "cdk destroy --profile storefront Platform",
     "deploy:orders": "cdk deploy --profile storefront --exclusively Orders --require-approval never",
-    "destroy:orders": "cdk destroy --profile storefront Orders"
+    "destroy:orders": "cdk destroy --profile storefront Orders",
+    "deploy:ci-access": "cdk deploy --profile storefront CiAccess --require-approval never",
+    "destroy:ci-access": "cdk destroy --profile storefront CiAccess"
   },
   "devDependencies": {
     "@aws-sdk/client-api-gateway": "^3.1185.0",

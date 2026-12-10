@@ -29,7 +29,7 @@ The end-to-end suite is not written in one go here. It starts in slice A and gro
 
 ### 1. Test harness for deployed environments
 
-- [ ] A small helper that reads base URLs from SSM and the API keys from Secrets Manager (or a local untracked file produced by the key retrieval script) for a chosen stage. Per-run stacks are destroyed after tests, so URLs and keys change on every deploy and nothing should cache them between runs.
+- [ ] A small helper that reads base URLs from SSM and the API keys from Secrets Manager (or a local untracked file produced by the key retrieval script) for a chosen stage. Per-run stacks are destroyed and deployed again often, so URLs and keys change and nothing should cache them between runs.
   - [x] Done: the base URL of a service from SSM and the `tests` key from the local file, read on every run (`tests/e2e/support/target.ts`), seen on `dev`.
   - [ ] Remaining: the `admin` key, which the happy path needs (slice D).
 - [ ] The end-to-end and integration tests live in this repo and are meant to use the typed clients that the library project (`spec-driven-test-client`) generates, installed from its published package. The published package has the orders service only so far, so until it has a service, a test of that service calls the API with plain `fetch`.
@@ -115,4 +115,4 @@ These feed the library demo (non-breaking then breaking). The exact spec edits a
 - **Flaky end-to-end tests.** Eventual consistency and the Aurora resume are the main causes. Polling helpers and the warm-up step address both. Do not use fixed sleeps.
 - **Conformance noise.** Property-based tools can produce many findings on a first run. Triage them into real bugs, spec gaps, and tool configuration issues rather than silencing the tool.
 - **Spec drift.** The spec is the product the library consumes. Keep the response validation and conformance checks in CI (Phase 6), or the library will generate clients for an API that no longer exists.
-- **Test data in shared stages.** PR runs use their own database schema, dropped after the run, so a PR's customers disappear with it, and orders and shipments disappear when their stacks are destroyed. The `main` schema belongs to the always-on `prod` stage and persists, so customers created there by main-branch runs or ad hoc testing still need cleanup. Run ids and cleanup keep `dev` usable. Never run reset against a stage you care about.
+- **Test data in shared stages.** PR runs use their own database schema, dropped when the pull request is closed, so a PR's customers disappear with it, and orders and shipments disappear when their stacks are destroyed. The `main` schema belongs to the always-on `prod` stage and persists, so customers created there by main-branch runs or ad hoc testing still need cleanup. Run ids and cleanup keep `dev` usable. Never run reset against a stage you care about.

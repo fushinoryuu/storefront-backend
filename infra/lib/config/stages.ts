@@ -9,7 +9,7 @@ export const serviceNames = ['Platform', 'Database', 'Customers', 'Orders', 'Shi
 export type ServiceName = (typeof serviceNames)[number];
 
 /** Stacks that belong to no stage. There is one of each, and every stage uses it. */
-export const sharedStackNames = ['Secrets', 'ApiGatewayAccount'] as const;
+export const sharedStackNames = ['Secrets', 'ApiGatewayAccount', 'CiAccess'] as const;
 export type SharedStackName = (typeof sharedStackNames)[number];
 
 /** First part of every stack name. */
@@ -37,7 +37,7 @@ export interface ApiLimits {
 }
 
 /**
- * `persistent` stacks survive test runs. `per-run` stacks are destroyed after every run.
+ * `persistent` stacks survive test runs. `per-run` stacks are destroyed when a pull request is closed, or when its deploy fails.
  * `external` stacks are not deployed in this stage: another stage owns them (see `databaseStage`).
  */
 export type StackLifecycle = 'persistent' | 'per-run' | 'external';
@@ -51,7 +51,7 @@ export interface StageConfig {
     readonly logRetention: RetentionDays;
     /** How many days the archive of the event bus keeps events for replay. Archived events cost $0.10 per GB, then $0.023 per GB-month (docs/cost.md). */
     readonly eventArchiveRetentionDays: number;
-    /** Whether DynamoDB tables keep point-in-time recovery. On in `prod` only: a `dev` table lives for the minutes of a run, and `prod` is the stage whose data is worth restoring (phase 0). It costs $0.20 per GB-month, which is next to nothing for a table this size. */
+    /** Whether DynamoDB tables keep point-in-time recovery. On in `prod` only: a `dev` table is short-lived and holds test data only, and `prod` is the stage whose data is worth restoring (phase 0). It costs $0.20 per GB-month, which is next to nothing for a table this size. */
     readonly pointInTimeRecovery: boolean;
     /** The stage whose `Database` stack holds the Aurora cluster this stage uses. */
     readonly databaseStage: StageName;
@@ -91,7 +91,7 @@ const apiLimits: ApiLimits = {
 };
 
 export const stages: Readonly<Record<StageName, StageConfig>> = {
-    // Where pull request runs deploy, test and tear down. It shares the cluster owned by `prod`.
+    // Where pull request runs deploy and test, until a pull request is closed. It shares the cluster owned by `prod`.
     dev: {
         name: 'dev',
         stackPrefix: projectStackPrefix,
