@@ -25,6 +25,17 @@ describe('createApp', () => {
     });
 
     it.each(stageNames)(
+        'has no stack with the URL of an API in an output in %s, because a deploy prints the outputs',
+        (stage) => {
+            const outputs = createApp({ context: { stage } })
+                .synth()
+                .stacks.map((stack) => JSON.stringify((stack.template as { Outputs?: unknown }).Outputs ?? {}));
+            expect(outputs.filter((output) => output.includes('execute-api'))).toEqual([]);
+        },
+        30000
+    );
+
+    it.each(stageNames)(
         'makes Orders depend on Platform in %s, which CloudFormation cannot see because they share only SSM parameters',
         (stage) => {
             const assembly = createApp({ context: { stage } }).synth();

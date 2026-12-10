@@ -58,6 +58,10 @@ A Regional REST API with one stage named after the deployment stage, and one usa
 
 It adds `GET /v0/health` and `GET /v0/version` itself, with no key, and every route added with `addRoute` needs a key and goes under `/v<N>`. The access logs are one JSON line per request with the declared route (never the real path), the status, the latencies and the id of the key. It publishes its base URL to SSM at `/storefront/<stage>/<service>/base-url` and has the three alarms of `ApiAlarms`.
 
+Every request to an API is billed, so its URL is kept out of public places. The stack has no output with the URL, because a deploy prints the outputs, and a pull request run, whose log is public, masks the host before the tests run.
+
+Anybody who does find the URL can call the two routes with no key, and each call runs a function. So each of the two takes 1 request a second, with a burst of 5, from all callers together (`api.keylessThrottle` of the stage config), and answers 429 above that. A health check is refused too while somebody else is using up the limit. Every other method has the throttle of the stage (`api.defaultThrottle`), and needs a key.
+
 ```ts
 const api = new ServiceApi(this, 'Api', { config, service: 'Customers', specVersions: { v0: '0.2.0', v1: '0.3.0', v2: '0.1.0' }, keyKinds: ['tests', 'services'], alarmTopic });
 api.addRoute('GET', '/customers/{customerId}', getCustomer); // GET /v1/customers/{customerId}

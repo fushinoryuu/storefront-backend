@@ -29,6 +29,9 @@ export const defaultApiVersion = 'v1';
 /** The prefix of the operational routes (health and version), which `ServiceApi` adds itself, so a route of a service cannot use it. */
 export const operationalApiVersion = 'v0';
 
+/** `GET /v0/<name>` for each. They are the only methods that need no API key. */
+const operationalRoutes = ['health', 'version'] as const;
+
 /** The entry of the one function behind `GET /v0/health` and `GET /v0/version`. */
 const operationsEntry = fileURLToPath(new URL('../../../packages/shared/src/operations-handler.ts', import.meta.url));
 
@@ -77,6 +80,8 @@ export interface AddRouteOptions {
  *   A platform stack that is destroyed and deployed again has new keys, so deploy the service stacks again after it.
  * - Access logs go to a log group with the retention of the stage (conventions: Logs). A line has the request id, the route as declared (`/v1/customers/{customerId}`, never the real path, so no id is logged), the status, the latencies and the id of the API key.
  * - The base URL, with the stage and no trailing slash, is published to SSM at `/storefront/<stage>/<service>/base-url`.
+ *   It is in no stack output, because a deploy prints the outputs, and the log of a pull request run is public.
+ * - The two routes with no key have a lower throttle of their own (`api.keylessThrottle`), because anybody who finds the URL can call them, and each call is billed. No usage plan limits such a caller.
  * - `GET /v0/health` and `GET /v0/version` are added once, so a service does not write them. They are the only methods that need no API key, and one function (`ServiceFunction`, from `packages/shared`) answers both.
  *   The build id and the `specVersions` are read when the app is built, so they are in the template and the function looks nothing up.
  *   The function has the alarms of `ServiceFunction`, which notify the alarm topic like the rest.
@@ -142,10 +147,13 @@ export class ServiceApi extends Construct {
                 stageName: config.name,
                 throttlingRateLimit: config.api.defaultThrottle.rateLimit,
                 throttlingBurstLimit: config.api.defaultThrottle.burstLimit,
+                methodOptions: Object.fromEntries(operationalRoutes.map((route) => [`/${operationalApiVersion}/${route}/GET`, { throttlingRateLimit: config.api.keylessThrottle.rateLimit, throttlingBurstLimit: config.api.keylessThrottle.burstLimit }])),
                 accessLogDestination: new LogGroupLogDestination(this.accessLogGroup),
                 accessLogFormat: accessLogFormat()
             }
         });
+        // CDK adds an output with the URL to every REST API and has no property to turn it off.
+        this.api.node.tryRemoveChild('Endpoint');
 
         const plans: Partial<Record<ApiKeyKind, UsagePlan>> = {};
         for (const kind of apiKeyKinds.filter((candidate) => keyKinds.includes(candidate))) {
@@ -180,7 +188,7 @@ export class ServiceApi extends Construct {
             environment: { [operationsEnvironment.buildId]: props.buildId ?? resolveBuildId(), [operationsEnvironment.specVersions]: JSON.stringify(specVersions) }
         });
         // The only two methods with no API key, so a probe and the setup of a test run work without one (decision 0005).
-        for (const route of ['health', 'version']) {
+        for (const route of operationalRoutes) {
             this.api.root.resourceForPath(`/${operationalApiVersion}/${route}`).addMethod('GET', new LambdaIntegration(this.operationsFunction, { allowTestInvoke: false }), { apiKeyRequired: false });
         }
 

@@ -59,6 +59,7 @@ Orders is the only service that is built. It serves `listProducts`, `createOrder
   ```
 
 - **API keys.** The platform stack of a stage creates three keys, one per kind of caller: `tests` (test suites and the library project), `services` (calls between services, never for tests) and `admin` (the shipping simulation route). `npm run get-api-keys -- --stage prod` writes their values to a local file that git ignores ([API keys](aws-setup.md#api-keys)). A stage that is destroyed and deployed again has new keys and a new base URL. Key values never appear in this repository.
+- **The routes with no key.** `getHealth` and `getVersion` each take 1 request a second, with a burst of 5, from all callers together, and answer 429 above that. A test that calls one of them repeatedly has to wait and try again. The `/v0` specs do not list the 429.
 
 ## What is not available yet
 
