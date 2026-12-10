@@ -72,6 +72,45 @@ describe('createApp', () => {
         });
     });
 
+    describe('with a ticket', () => {
+        type Resource = { Type: string; Properties: { Name?: unknown; Tags?: unknown } };
+        const stacksOf = (context: Record<string, string>) =>
+            createApp({ context })
+                .synth()
+                .stacks.filter((stack) => stack.tags['stage'] !== 'shared');
+        const resourcesOf = (context: Record<string, string>) => stacksOf(context).flatMap((stack) => Object.values((stack.template as { Resources: Record<string, Resource> }).Resources));
+        /** The names that a second deployment in the account would be refused. */
+        const fixedNames = (context: Record<string, string>) => [
+            ...stacksOf(context).map((stack) => stack.stackName),
+            ...resourcesOf(context)
+                .filter((resource) => ['AWS::SSM::Parameter', 'AWS::Events::EventBus'].includes(resource.Type))
+                .map((resource) => resource.Properties.Name as string)
+        ];
+
+        it('names the stacks of the stage after it, and tags them as dev, which the CI role needs to read their keys', () => {
+            const stacks = stacksOf({ stage: 'dev', ticket: 'bep123' });
+            expect(stacks.map((stack) => stack.stackName)).toEqual(['Storefront-dev-bep123-Platform', 'Storefront-dev-bep123-Orders']);
+            expect(stacks.map((stack) => stack.tags['stage'])).toEqual(['dev', 'dev']);
+        }, 30000);
+
+        it('shares no fixed name with dev or with the copy of another ticket, so all of them can be up at once', () => {
+            const deployments: Record<string, string>[] = [{ stage: 'dev' }, { stage: 'dev', ticket: 'bep123' }, { stage: 'dev', ticket: 'bep12' }];
+            const names = deployments.flatMap(fixedNames);
+            expect(names.length).toBeGreaterThan(15);
+            expect(new Set(names).size).toBe(names.length);
+        }, 60000);
+
+        it('keeps every parameter under /storefront/dev/, where the CI role may read', () => {
+            const parameters = resourcesOf({ stage: 'dev', ticket: 'bep123' }).filter((resource) => resource.Type === 'AWS::SSM::Parameter');
+            expect(parameters.length).toBeGreaterThan(0);
+            for (const parameter of parameters) expect(parameter.Properties.Name).toMatch(/^\/storefront\/dev\/bep123\//);
+        }, 30000);
+
+        it('fails when the ticket is empty, so a run that lost it cannot touch dev itself', () => {
+            expect(() => createApp({ context: { stage: 'dev', ticket: '' } })).toThrow(/Unknown ticket/);
+        });
+    });
+
     it('builds only the stacks that belong to no stage when no stage is named', () => {
         const assembly = createApp().synth();
         expect(assembly.stacks.map((stack) => stack.stackName)).toEqual(['Storefront-ApiGatewayAccount', 'Storefront-CiAccess', 'Storefront-Secrets']);

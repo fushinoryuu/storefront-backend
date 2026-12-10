@@ -1,6 +1,6 @@
 import { RemovalPolicy } from 'aws-cdk-lib';
 import { describe, expect, it } from 'vitest';
-import { UnknownStageError, getStageConfig, serviceNames, stageNames, stages } from '../lib/config/stages';
+import { InvalidTicketError, UnknownStageError, getStageConfig, serviceNames, stageNames, stages } from '../lib/config/stages';
 
 describe('stage config', () => {
     it('defines every stage under its own name', () => {
@@ -70,5 +70,21 @@ describe('stage config', () => {
         expect(() => getStageConfig('staging')).toThrow(UnknownStageError);
         expect(() => getStageConfig('staging')).toThrow(/Unknown stage "staging".*dev, prod/);
         expect(() => getStageConfig(undefined)).toThrow(/Unknown stage "undefined"/);
+    });
+
+    it('gives a ticket a copy of dev, with the same settings', () => {
+        expect(getStageConfig('dev', 'bep123')).toEqual({ ...stages.dev, ticket: 'bep123' });
+        expect(stages.dev.ticket).toBeUndefined();
+    });
+
+    // An empty ticket must not mean "no ticket": a run that lost its ticket would then destroy `dev` itself.
+    it.each(['', 'BEP-123', 'bep-123', 'bep', 'bep123x', 123, null])('rejects the ticket %j', (ticket) => {
+        expect(() => getStageConfig('dev', ticket)).toThrow(InvalidTicketError);
+        expect(() => getStageConfig('dev', ticket)).toThrow(/Unknown ticket/);
+    });
+
+    it('has no copy of prod for a ticket', () => {
+        expect(() => getStageConfig('prod', 'bep123')).toThrow(InvalidTicketError);
+        expect(() => getStageConfig('prod', 'bep123')).toThrow(/Only dev has a copy/);
     });
 });

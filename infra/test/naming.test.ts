@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { stages } from '../lib/config/stages';
+import { getStageConfig, stages } from '../lib/config/stages';
 import { alarmTopicArnParameterName, apiKeyIdParameterName, databaseStackName, eventBusName, eventBusNameParameterName, launchDarklySdkKeySecretName, sharedStackName, ssmParameterName, stackName } from '../lib/naming';
 
 describe('stackName', () => {
@@ -48,5 +48,20 @@ describe('ssmParameterName', () => {
         expect(eventBusNameParameterName(stages.dev)).toBe('/storefront/dev/platform/event-bus-name');
         expect(alarmTopicArnParameterName(stages.prod)).toBe('/storefront/prod/platform/alarm-topic-arn');
         expect(apiKeyIdParameterName(stages.prod, 'admin')).toBe('/storefront/prod/platform/admin-api-key-id');
+    });
+});
+
+describe('the copy of a ticket', () => {
+    const copy = getStageConfig('dev', 'bep123');
+
+    it('has the ticket after the stage in every fixed name', () => {
+        expect(stackName(copy, 'Orders')).toBe('Storefront-dev-bep123-Orders');
+        expect(eventBusName(copy)).toBe('storefront-dev-bep123-platform-bus');
+        expect(ssmParameterName(copy, 'Orders', 'base-url')).toBe('/storefront/dev/bep123/orders/base-url');
+        expect(apiKeyIdParameterName(copy, 'tests')).toBe('/storefront/dev/bep123/platform/tests-api-key-id');
+    });
+
+    it('uses the Database stack of prod, as dev does', () => {
+        expect(databaseStackName(copy)).toBe('Storefront-prod-Database');
     });
 });
