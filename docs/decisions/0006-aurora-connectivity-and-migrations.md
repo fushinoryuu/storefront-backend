@@ -1,6 +1,6 @@
 # 0006: Aurora connectivity and migrations
 
-Status: accepted on 2026-11-04. The one unverified price was checked later: see `docs/cost.md`.
+Status: accepted on 2026-11-04. The one unverified price was checked later: see `docs/cost.md`. Amended on 2026-12-09: `clean` runs before the stacks of `dev` are destroyed, which is no longer after every run (decision 0002).
 
 ## Context
 
@@ -35,7 +35,7 @@ The customers service uses one Aurora PostgreSQL Serverless v2 cluster (ADR 0007
   `dev` stacks are only given the two `pr_` secrets. The boundary that protects `main` is PostgreSQL ownership and grants, so even a runner that is told to clean `main` cannot do it. The runner also refuses `main` and any name outside the pattern.
 
 - **Schemas.** The Database stack creates `main`, owned by `main_migrator`. For a pull request, Flyway creates the schema as `pr_migrator` (`createSchemas`, on by default), and an `afterMigrate` callback grants the app user usage and table rights on it. The callback is safe to run again.
-- **Clean.** Flyway disables `clean` by default (`cleanDisabled`). Only the `dev` runner enables it. It runs after the tests and before the stacks are destroyed. Flyway's documentation says that "if Flyway automatically created them, then the schemas themselves will be dropped when cleaning", so a pull request schema is gone afterwards. The runner checks that, and drops the schema if it is still there.
+- **Clean.** Flyway disables `clean` by default (`cleanDisabled`). Only the `dev` runner enables it. It runs before the stacks of `dev` are destroyed. Flyway's documentation says that "if Flyway automatically created them, then the schemas themselves will be dropped when cleaning", so a pull request schema is gone afterwards. The runner checks that, and drops the schema if it is still there.
 - **Leaked schemas.** A run that is cancelled or crashes leaves its schema behind. A cleanup job drops stale pull request schemas with `DROP SCHEMA ... CASCADE` through the Data API as `pr_migrator`, when a pull request closes and on a weekly schedule. It needs no VPC.
 - **Choosing the schema.** The `schema` parameter is not available, so each unit of work is a Data API transaction that starts with `SET LOCAL search_path`. The name comes from configuration and must be `main` or match the pull request pattern (lowercase, then `_` and digits, at most 63 bytes). It is quoted as an identifier and never built from request input. The `pg` adapter does the same.
 - **Timeouts.** The first connection of a run may hit a paused cluster, which resumes in about 15 seconds, and 30 seconds or more after a pause of over 24 hours. The runner uses a 60 second connect timeout, retries a failed connection up to three times, and has a Lambda timeout of at least five minutes. In the app, `DatabaseResumingException` becomes a 503 with `Retry-After` (ADR 0007).

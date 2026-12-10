@@ -51,7 +51,7 @@ export class OrdersStack extends Stack {
         if (!config.pointInTimeRecovery) {
             Validations.of(this.table).acknowledge({
                 id: 'AwsSolutions::AwsSolutions-DDB3',
-                reason: 'A table of this stage lives for the minutes of a test run and is destroyed after it, so there is nothing to restore. The stage setting `pointInTimeRecovery` turns it on in `prod`.'
+                reason: 'A table of this stage is short-lived and holds test data only, so there is nothing to restore. The stage setting `pointInTimeRecovery` turns it on in `prod`.'
             });
         }
         for (const { name, partitionKey, sortKey } of Object.values(ordersTable.indexes)) {

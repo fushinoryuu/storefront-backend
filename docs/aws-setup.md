@@ -87,7 +87,7 @@ The platform stack of a stage owns three API Gateway keys, `tests`, `services` a
 npm run get-api-keys -- --stage dev
 ```
 
-The command reads the ids from `/storefront/<stage>/platform/<kind>-api-key-id` and the values from API Gateway, and writes `.api-keys/<stage>.json`, readable only by you. It prints the kinds and the path, never a value. The `dev` stack is destroyed after each test run, so its keys change on every deploy and the command has to run again.
+The command reads the ids from `/storefront/<stage>/platform/<kind>-api-key-id` and the values from API Gateway, and writes `.api-keys/<stage>.json`, readable only by you. It prints the kinds and the path, never a value. The `dev` stack is destroyed often, and a deploy after that makes new keys, so run the command again.
 
 ## CI access
 
@@ -126,7 +126,7 @@ Or set it for one command, which wins over the file:
 ALARM_RECIPIENTS=you@example.com npx cdk deploy --profile storefront -c stage=prod Platform
 ```
 
-- A `.env` file applies to every stage. Its stack is destroyed after every run, so a `dev` deploy with an address sends a new confirmation email each time. Deploy `dev` without the variable unless you are checking the subscription (with `ALARM_RECIPIENTS=` on the command line, an empty value wins over the file).
+- A `.env` file applies to every stage. The stacks of `dev` are destroyed often, so a `dev` deploy with an address sends a new confirmation email after each destroy. Deploy `dev` without the variable unless you are checking the subscription (with `ALARM_RECIPIENTS=` on the command line, an empty value wins over the file).
 - Have the variable on every deploy of a stage that has recipients. A deploy without it removes the subscription. When deploys move to a workflow (Phase 6), set it there once, as a repository variable, and it is always present. No file is needed there.
 - A value that is not an email address stops the build with a one-line message that does not repeat the value.
 
