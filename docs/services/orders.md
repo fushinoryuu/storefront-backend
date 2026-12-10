@@ -100,7 +100,7 @@ A second run, on 2026-12-07 with `npm run test:e2e:dev` (run `20261208t032944-96
 
 ## The `prod` table
 
-`Storefront-prod-Orders` was deployed on 2026-11-28 and destroyed by the maintainer on 2026-12-03, because the alarms of a stack that stays up cost money while it is idle (`docs/cost.md`). The suite never ran against it.
+`Storefront-prod-Orders` was deployed on 2026-11-28 and destroyed by the maintainer on 2026-12-03, because the alarms of a stack that stays up cost money while it is idle (`docs/cost.md`). The suite never ran against it. The maintainer deployed it again on 2026-12-04 and decided to keep `prod` deployed from then on.
 
 - Point-in-time recovery read as enabled on its table before the destroy.
 - The destroy left the system backup that DynamoDB keeps, `<table>$DeletedTableBackup`, of 0 bytes (the table was empty), with an expiry date of 2027-01-07.
