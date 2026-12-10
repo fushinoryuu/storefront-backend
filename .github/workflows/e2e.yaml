@@ -55,6 +55,14 @@ jobs:
           stack-names: Platform,Orders
           context: stage=dev
 
+      # This log is public. A mask hides the host from every later line of it, such as the message of a failing test.
+      # A service that is added to the deploy needs its host masked here too.
+      - name: Mask the API host
+        run: |
+          url=$(aws ssm get-parameter --name /storefront/dev/orders/base-url --query Parameter.Value --output text)
+          host=${url#https://}
+          echo "::add-mask::${host%%/*}"
+
       - run: npm run get-api-keys -- --stage dev
 
       - run: npm run test:e2e:ci
