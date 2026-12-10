@@ -34,8 +34,8 @@ describe('CiAccessStack', () => {
         });
     });
 
-    it('allows exactly these four things, and has no managed policy', () => {
-        expect(statements().map((each) => each['Action'])).toEqual(['sts:AssumeRole', 'ssm:GetParameter', 'apigateway:GET', 'cloudformation:DescribeStacks']);
+    it('allows exactly these three things, and has no managed policy', () => {
+        expect(statements().map((each) => each['Action'])).toEqual(['sts:AssumeRole', 'ssm:GetParameter', 'apigateway:GET']);
         template.hasResourceProperties('AWS::IAM::Role', { ManagedPolicyArns: Match.absent() });
     });
 
@@ -46,9 +46,8 @@ describe('CiAccessStack', () => {
         expect(resources).not.toContain('*');
     });
 
-    it('reads parameters, keys and stacks of dev only', () => {
+    it('reads parameters and keys of dev only', () => {
         expect(JSON.stringify(statement('ssm:GetParameter')?.['Resource'])).toContain(':parameter/storefront/dev/*');
         expect(statement('apigateway:GET')?.['Condition']).toEqual({ StringEquals: { 'aws:ResourceTag/stage': 'dev' } });
-        expect(JSON.stringify(statement('cloudformation:DescribeStacks')?.['Resource'])).toContain(':stack/Storefront-dev-*/*');
     });
 });

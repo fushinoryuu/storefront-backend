@@ -30,8 +30,7 @@ export const acknowledgements: readonly Acknowledgement[] = [
     },
     ...[
         ['ssm:<AWS::Region>:<AWS::AccountId>:parameter/storefront/dev/*', 'The names of the parameters of dev are made by the stacks that CI deploys, one for each service and key. The wildcard covers dev only.'],
-        ['apigateway:<AWS::Region>::/apikeys/*', 'The id of an API key is made at deploy time. A condition allows only the keys that are tagged as dev, and only reading them.'],
-        ['cloudformation:<AWS::Region>:<AWS::AccountId>:stack/Storefront-dev-*/*', 'The id of a stack is made at deploy time. The permission only reads the stacks of dev.']
+        ['apigateway:<AWS::Region>::/apikeys/*', 'The id of an API key is made at deploy time. A condition allows only the keys that are tagged as dev, and only reading them.']
     ].map(([resource, reason]) => ({ path: 'CiAccess/Role/DefaultPolicy/Resource', id: `AwsSolutions::AwsSolutions-IAM5[Resource::arn:<AWS::Partition>:${resource}]`, reason: reason as string }))
 ];
 

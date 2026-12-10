@@ -100,15 +100,15 @@ npm run deploy:ci-access
 It prints the ARN of the role. Save it as the repository secret `AWS_CI_ROLE_ARN` (GitHub: **Settings**, **Secrets and variables**, **Actions**). It is not a key. It is a secret so that the account number stays out of the logs of a public repository.
 
 - **Who can use the role:** a job of this repository that names the GitHub environment `dev`. A pull request from a fork gets no token. Anyone who can push a branch here can run such a job.
-- **What the role can do:** deploy and destroy through the deploy and file publishing roles of the CDK bootstrap, read the SSM parameters and API keys of `dev`, and read when the stacks of `dev` last changed.
+- **What the role can do:** deploy and destroy through the deploy and file publishing roles of the CDK bootstrap, and read the SSM parameters and API keys of `dev`.
 - **What that amounts to:** the role is an administrator in effect. CloudFormation deploys with the execution role of the bootstrap, which has `AdministratorAccess`, so a job that holds the role can deploy anything, in `prod` too. Do not run code you do not trust in such a job.
 
-Two workflows use it:
+Two workflows use it. They deploy and destroy with the `cdk-deploy` and `cdk-destroy` actions of [`fushinoryuu/gha-workflows`](https://github.com/fushinoryuu/gha-workflows).
 
-- `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request, except from a fork or a Dependabot branch. It deploys `Platform` and `Orders` to `dev`, runs the end-to-end tests and destroys both, also when a test fails or the run is cancelled. It destroys stacks of `dev` that someone deployed by hand.
-- `Clean up dev` (`.github/workflows/cleanup-dev.yaml`) runs each night, and destroys the stacks of `dev` when none of them changed for 3 hours. It can be started by hand with another number of hours. GitHub turns a schedule off in a public repository after 60 days without activity.
+- `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request to `main`, except from a fork or a Dependabot branch. It deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests. It destroys the stacks only when the deploy fails or is cancelled, so after a deploy that worked they stay up, also when a test fails.
+- `Cleanup up e2e testing stacks` (`.github/workflows/e2e-cleanup.yaml`) runs when a pull request to `main` is closed, merged or not, and destroys the stacks of `dev`, also ones that someone deployed by hand.
 
-Both wait for each other in one concurrency group, so only one of them changes `dev` at a time.
+Both wait for each other in one concurrency group, so only one of them changes `dev` at a time. A stack that stays up costs money while idle ([cost.md](cost.md)).
 
 ## Alarm emails
 

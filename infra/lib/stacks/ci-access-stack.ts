@@ -43,8 +43,6 @@ export class CiAccessStack extends Stack {
                 conditions: { StringEquals: { 'aws:ResourceTag/stage': dev.name } }
             })
         );
-        // The nightly cleanup reads when the stacks of dev last changed.
-        this.role.addToPolicy(new PolicyStatement({ actions: ['cloudformation:DescribeStacks'], resources: [this.formatArn({ service: 'cloudformation', resource: 'stack', resourceName: `${dev.stackPrefix}-${dev.name}-*/*` })] }));
 
         new CfnOutput(this, 'RoleArn', { value: this.role.roleArn, description: 'Save this as the GitHub Actions secret AWS_CI_ROLE_ARN.' });
     }
