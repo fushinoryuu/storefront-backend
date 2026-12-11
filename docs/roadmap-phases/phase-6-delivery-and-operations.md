@@ -76,7 +76,7 @@ Extend the Phase 0 workflow so every pull request runs:
   - [ ] Remaining: the database stack in the fast mode, and the full mode.
 - [ ] Pull request runs use a database schema named from the Jira ticket key in the branch name. `prod` uses the `main` schema, which is never dropped.
 - [ ] A teardown runs at once when the deploy fails or is cancelled. After a deploy that worked the stacks stay up, also when a test fails. The teardown first cleans the PR's schema through the Flyway runner, because the runner is destroyed with its stack, then destroys an explicit list of the `dev` per-run stacks. It never touches the `prod` stage, the database stack or the `main` schema.
-  - [x] Done: the end-to-end job destroys the `Orders` and `Platform` of the pull request when the deploy fails or is cancelled. As a job of its own it was seen to do this on 2026-12-10, for a deploy that was cancelled while it created `Platform`. It has not been seen as a step of the job.
+  - [x] Done: the end-to-end job destroys the `Orders` and `Platform` of the pull request when the deploy fails or is cancelled. Seen on 2026-12-11, for a deploy that was cancelled while it created `Platform`.
   - [ ] Remaining: cleaning the schema of the pull request, and the stacks of the later services.
 - [ ] Closing a pull request runs the same teardown, so its stacks do not stay up and cost money. If the runner is already gone, the schema is dropped through the Data API. Nothing destroys stacks on a schedule.
   - [x] Done: closing a pull request to `main` destroys its `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`). Seen on 2026-12-10: with two pull requests open, closing one destroyed its stacks and left those of the other up.
