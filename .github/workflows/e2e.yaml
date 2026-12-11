@@ -41,7 +41,7 @@ jobs:
           mask-aws-account-id: true
 
       - name: Get Jira ticket
-        uses: fushinoryuu/gha-workflows/.github/actions/get-jira-ticket@BEP-62-get-jira-ticket-from-branch-name
+        uses: fushinoryuu/gha-workflows/.github/actions/get-jira-ticket@main
 
       - name: Generate schemas
         run: npm run generate:schemas
