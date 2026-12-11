@@ -59,7 +59,7 @@ Extend the Phase 0 workflow so every pull request runs:
 
 - [ ] On a pull request: deploy the per-run stacks to `dev` against the shared database stack and run the tests (the teardown is below). This is the gate before a merge.
   - [x] Done: every pull request to `main`, except from a fork or a Dependabot branch, deploys `Platform` and `Orders` to `dev` and runs the end-to-end tests (`.github/workflows/e2e.yaml`), seen on 2026-12-09.
-  - [x] Done: each pull request deploys stacks of its own, named after its ticket (`docs/conventions.md`).
+  - [x] Done: each pull request deploys stacks of its own, named after its ticket (`docs/conventions.md`). Two pull requests had theirs up at the same time on 2026-12-10, and both runs passed. A branch with no ticket key failed before the deploy on 2026-12-11.
   - [ ] Remaining: the database stack and the stacks of the later services, and requiring the run before a merge (the branch rules of `main` do not list it).
 - [ ] On merge to the main branch: deploy to `prod` with the stack order platform, customers, orders, shipping (use stack dependencies so CDK orders them). `prod` is never torn down by a pipeline.
 - [ ] After deployment, run the deployed smoke checks and the end-to-end tests against `prod`. A failure marks the deployment as failed and is reported.
@@ -79,10 +79,10 @@ Extend the Phase 0 workflow so every pull request runs:
   - [x] Done: the end-to-end job destroys the `Orders` and `Platform` of the pull request when the deploy fails or is cancelled. As a job of its own it was seen to do this on 2026-12-10, for a deploy that was cancelled while it created `Platform`. It has not been seen as a step of the job.
   - [ ] Remaining: cleaning the schema of the pull request, and the stacks of the later services.
 - [ ] Closing a pull request runs the same teardown, so its stacks do not stay up and cost money. If the runner is already gone, the schema is dropped through the Data API. Nothing destroys stacks on a schedule.
-  - [x] Done: closing a pull request to `main` destroys its `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`). Seen on 2026-12-10, when every pull request still shared one copy.
+  - [x] Done: closing a pull request to `main` destroys its `Orders` and `Platform` (`.github/workflows/e2e-cleanup.yaml`). Seen on 2026-12-10: with two pull requests open, closing one destroyed its stacks and left those of the other up.
   - [ ] Remaining: dropping the schema, and the stacks of the later services.
-- [ ] The integration tests in this repo, which use the library's generated clients (Phase 5), run in the pull request flow like every other test. The library is installed as a dev dependency from its published package, so the workflow does not check out the library repository. The tests run in this repository's concurrency group and use this repository's `dev` stacks and `dev` LaunchDarkly environment.
-  - [x] Done: the orders tests run in the pull request run, with the published package, in the concurrency group, against the stacks that the run deployed to `dev`.
+- [ ] The integration tests in this repo, which use the library's generated clients (Phase 5), run in the pull request flow like every other test. The library is installed as a dev dependency from its published package, so the workflow does not check out the library repository. The tests run in the pull request run, against its own `dev` stacks and the `dev` LaunchDarkly environment that every run shares.
+  - [x] Done: the orders tests run in the pull request run, with the published package, against the stacks that the run deployed to `dev`.
   - [ ] Remaining: the tests of the later services. No test reads a feature flag yet, so the `dev` LaunchDarkly environment is not used.
 - [ ] Rollback approach documented: CloudFormation rolls back failed deployments automatically, and for a bad but successful deployment you redeploy the previous commit. Note Lambda versions and aliases as a stretch for traffic shifting.
 - [ ] Alternative: CDK Pipelines instead of GitHub Actions. Record which you chose and why.
@@ -127,7 +127,7 @@ Write `docs/security.md` with findings and fixes.
 - [ ] Write and test the teardown procedure: the `cdk destroy` order, what survives destroy, and how to confirm the account is clean. Run the per-run teardown once for real on `dev` and redeploy. Cover both the per-run teardown, which leaves `prod` and the shared database alone, and the full teardown, which destroys the database stack that `prod` owns and so takes `prod` down until it is redeployed.
   - [x] Done: the destroy order and what survives are in `docs/cost.md`. `Platform` and `Orders` of `dev` were destroyed, redeployed from nothing and destroyed again on 2026-12-03, with a check that nothing was left (`docs/services/orders.md`).
   - [ ] Remaining: the steps that confirm the account is clean, written down, and the full teardown with the database stack.
-- [ ] A short summary of what costs money when idle and what only costs money when used.
+- [x] A short summary of what costs money when idle and what only costs money when used. It is in `docs/cost.md`, in two tables.
 
 ### 8. Runbooks
 
