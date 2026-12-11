@@ -50,7 +50,8 @@ describe('what CI deploys and destroys', () => {
     });
 
     it.each(['e2e.yaml', 'e2e-cleanup.yaml'])('makes only the runs of one branch wait for each other in %s', (file) => {
-        expect(read(`.github/workflows/${file}`)).toContain('      group: storefront-dev-${{ github.head_ref }}\n      queue: max\n');
+        // On the whole workflow, so it starts at the margin.
+        expect(read(`.github/workflows/${file}`)).toContain('\nconcurrency:\n  group: storefront-dev-${{ github.head_ref }}\n  queue: max\n');
     });
 
     it('destroys the stacks in the same job when the deploy fails or is cancelled', () => {
