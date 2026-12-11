@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: storefront-dev-${{ github.head_ref }}
+  queue: max
+
 permissions:
   contents: read
   id-token: write
@@ -19,11 +23,6 @@ jobs:
     timeout-minutes: 30
 
     environment: dev
-
-    # Runs of one branch wait for each other, because they change the same stacks. Other branches do not wait.
-    concurrency:
-      group: storefront-dev-${{ github.head_ref }}
-      queue: max
 
     steps:
       - uses: actions/checkout@v7
