@@ -108,13 +108,13 @@ Two workflows use it. They deploy and destroy with the `cdk-deploy` and `cdk-des
 - `End to end` (`.github/workflows/e2e.yaml`) runs on every pull request to `main`, except from a fork or a Dependabot branch. It deploys a copy of `Platform` and `Orders` of `dev` that belongs to the pull request, and runs the end-to-end tests against it. It destroys the copy only when the deploy fails or is cancelled, so after a deploy that worked it stays up, also when a test fails.
 - `Cleanup up e2e testing stacks` (`.github/workflows/e2e-cleanup.yaml`) runs when a pull request to `main` is closed, merged or not, except from a fork or a Dependabot branch. It destroys the copy of that pull request and nothing else.
 
-The copy is named after the ticket at the start of the branch name: a branch `BEP-123-add-address-api` deploys `Storefront-dev-bep123-Platform` and `Storefront-dev-bep123-Orders` ([conventions.md](conventions.md)). On a branch with no ticket key both workflows fail before they touch AWS. The runs of one ticket, and its cleanup, wait for each other, and different tickets run at the same time. Two pull requests with the same ticket share one copy, so closing either of them destroys it.
+The copy is named after the ticket in the branch name: a branch `BEP-123-add-address-api` deploys `Storefront-dev-BEP-123-Platform` and `Storefront-dev-BEP-123-Orders`. The `get-jira-ticket` action of the same repository as the other two puts the key in `JIRA_TICKET`, and the names follow it ([conventions.md](conventions.md)). On a branch with no ticket key the action fails, before anything is deployed or destroyed. The runs of one branch, and its cleanup, wait for each other, and other branches run at the same time. Two pull requests with the same ticket share one copy, so do not have both open.
 
 A stack that stays up costs money while idle ([cost.md](cost.md)). Nothing but the cleanup destroys a copy, so after a cleanup that failed, destroy it by hand:
 
 ```
-npm run destroy:orders -- -c stage=dev -c ticket=bep123
-npm run destroy:platform -- -c stage=dev -c ticket=bep123
+JIRA_TICKET=BEP-123 npm run destroy:orders -- -c stage=dev
+JIRA_TICKET=BEP-123 npm run destroy:platform -- -c stage=dev
 ```
 
 ## Alarm emails
