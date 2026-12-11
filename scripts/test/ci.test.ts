@@ -55,7 +55,12 @@ describe('what CI deploys and destroys', () => {
     });
 
     it('destroys the stacks in the same job when the deploy fails or is cancelled', () => {
-        expect(read('.github/workflows/e2e.yaml')).toContain("        if: always() && (steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled')\n        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main\n");
+        const workflow = read('.github/workflows/e2e.yaml');
+        // The condition of the teardown reads the deploy step by its id. Without the id it is never true.
+        const deploy = workflow.indexOf('        id: deploy\n        uses: fushinoryuu/gha-workflows/.github/actions/cdk-deploy@main\n');
+        const teardown = workflow.indexOf("        if: always() && (steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled')\n        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main\n");
+        expect(deploy).toBeGreaterThan(-1);
+        expect(teardown).toBeGreaterThan(deploy);
     });
 
     it.each(['e2e.yaml', 'e2e-cleanup.yaml'])('is the same in the destroy step of %s, the services before what they depend on', (file) => {
