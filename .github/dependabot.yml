@@ -9,7 +9,8 @@ updates:
     open-pull-requests-limit: 5
     groups:
       # Each release of `@vitest/coverage-v8` needs exactly the same version of `vitest` (its peer dependency), so the two always move in one pull request.
-      # This group is listed first, because a package goes to the first group that matches it. It takes every update type, major included.
+      # It takes every update type, major included.
+      # When a package matches two groups, Dependabot gives it to the more specific one, not to the one listed first. A group with no `patterns` is more specific than a wildcard such as `@vitest/*`, so `npm-minor-and-patch` below excludes these packages by name.
       vitest:
         patterns:
           - vitest
@@ -19,6 +20,9 @@ updates:
         update-types:
           - minor
           - patch
+        exclude-patterns:
+          - vitest
+          - '@vitest/*'
     ignore:
       # Decision 0004: the schema generator (`@hey-api/openapi-ts`) fails to start on TypeScript 7, so TypeScript stays on 6.x.
       # Remove this rule when a release of the generator supports TypeScript 7 and decision 0004 is amended.
