@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { stages } from '../lib/config/stages';
 import { alarmTopicArnParameterName, apiKeyIdParameterName, databaseStackName, eventBusName, eventBusNameParameterName, launchDarklySdkKeySecretName, sharedStackName, ssmParameterName, stackName } from '../lib/naming';
 
@@ -48,5 +48,24 @@ describe('ssmParameterName', () => {
         expect(eventBusNameParameterName(stages.dev)).toBe('/storefront/dev/platform/event-bus-name');
         expect(alarmTopicArnParameterName(stages.prod)).toBe('/storefront/prod/platform/alarm-topic-arn');
         expect(apiKeyIdParameterName(stages.prod, 'admin')).toBe('/storefront/prod/platform/admin-api-key-id');
+    });
+});
+
+describe('with JIRA_TICKET set', () => {
+    afterEach(() => void vi.unstubAllEnvs());
+
+    it('puts the ticket after the stage in every fixed name of dev', () => {
+        vi.stubEnv('JIRA_TICKET', 'BEP-123');
+        expect(stackName(stages.dev, 'Orders')).toBe('Storefront-dev-BEP-123-Orders');
+        expect(eventBusName(stages.dev)).toBe('storefront-dev-BEP-123-platform-bus');
+        // Still under /storefront/dev/, where the CI role may read.
+        expect(ssmParameterName(stages.dev, 'Orders', 'base-url')).toBe('/storefront/dev/BEP-123/orders/base-url');
+        expect(databaseStackName(stages.dev)).toBe('Storefront-prod-Database');
+    });
+
+    it('changes nothing in prod', () => {
+        vi.stubEnv('JIRA_TICKET', 'BEP-123');
+        expect(stackName(stages.prod, 'Orders')).toBe('Storefront-prod-Orders');
+        expect(ssmParameterName(stages.prod, 'Orders', 'base-url')).toBe('/storefront/prod/orders/base-url');
     });
 });

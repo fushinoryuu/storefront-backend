@@ -5,9 +5,8 @@ on:
     branches:
       - main
 
-# One run at a time deploys to dev. Every run waits its turn, and none is cancelled by a newer one (decision 0006).
 concurrency:
-  group: storefront-dev
+  group: storefront-dev-${{ github.head_ref }}
   queue: max
 
 permissions:
@@ -23,11 +22,7 @@ jobs:
 
     timeout-minutes: 30
 
-    # The role trusts only jobs of this environment.
     environment: dev
-
-    outputs:
-      deploy: ${{ steps.deploy.outcome }}
 
     steps:
       - uses: actions/checkout@v7
@@ -44,6 +39,9 @@ jobs:
           role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
           aws-region: us-west-2
           mask-aws-account-id: true
+
+      - name: Get Jira ticket
+        uses: fushinoryuu/gha-workflows/.github/actions/get-jira-ticket@main
 
       - name: Generate schemas
         run: npm run generate:schemas
@@ -55,11 +53,19 @@ jobs:
           stack-names: Platform,Orders
           context: stage=dev
 
+      # A deploy that failed or was cancelled leaves stacks that are no use.
+      - name: Destroy Storefront Stacks after a failed deploy
+        if: always() && (steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled')
+        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main
+        with:
+          stack-names: Orders,Platform
+          context: stage=dev
+
       # This log is public. A mask hides the host from every later line of it, such as the message of a failing test.
       # A service that is added to the deploy needs its host masked here too.
       - name: Mask the API host
         run: |
-          url=$(aws ssm get-parameter --name /storefront/dev/orders/base-url --query Parameter.Value --output text)
+          url=$(aws ssm get-parameter --name "/storefront/dev/$JIRA_TICKET/orders/base-url" --query Parameter.Value --output text)
           host=${url#https://}
           echo "::add-mask::${host%%/*}"
 
@@ -68,35 +74,3 @@ jobs:
       - run: npm run test:e2e:ci
         env:
           TEST_ENV: dev
-
-  teardown-on-error:
-    needs: e2e
-    if: always() && (needs.e2e.outputs.deploy == 'failure' || needs.e2e.outputs.deploy == 'cancelled')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: dev
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
-          aws-region: us-west-2
-          mask-aws-account-id: true
-
-      - name: Generate schemas
-        run: npm run generate:schemas
-
-      - name: Destroy Storefront Stacks
-        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main
-        with:
-          stack-names: Orders,Platform
-          context: stage=dev

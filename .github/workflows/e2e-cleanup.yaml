@@ -7,9 +7,8 @@ on:
     branches:
       - main
 
-# The group of the end-to-end runs, so nothing is destroyed while a run uses it.
 concurrency:
-  group: storefront-dev
+  group: storefront-dev-${{ github.head_ref }}
   queue: max
 
 permissions:
@@ -20,8 +19,11 @@ jobs:
   cleanup:
     # As in e2e.yaml: a fork cannot get the role, and the packages of a Dependabot branch never run with it.
     if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'dependabot/')
+
     runs-on: ubuntu-latest
+
     timeout-minutes: 30
+
     environment: dev
 
     steps:
@@ -39,6 +41,9 @@ jobs:
           role-to-assume: ${{ secrets.AWS_CI_ROLE_ARN }}
           aws-region: us-west-2
           mask-aws-account-id: true
+
+      - name: Get Jira ticket
+        uses: fushinoryuu/gha-workflows/.github/actions/get-jira-ticket@main
 
       - name: Generate schemas
         run: npm run generate:schemas

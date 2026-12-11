@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getStageConfig } from '../../infra/lib/config/stages';
 import { ssmParameterName } from '../../infra/lib/naming';
 import { useDefaultProfile } from '../aws-profile';
@@ -36,7 +36,31 @@ describe('what CI deploys and destroys', () => {
         expect(mask).toBeGreaterThan(workflow.indexOf('stack-names:'));
         expect(mask).toBeLessThan(workflow.indexOf('run: npm run test:e2e:ci'));
         // The platform stack has no API.
-        for (const service of services.filter((name) => name !== 'Platform')) expect(workflow).toContain(`--name ${ssmParameterName(getStageConfig('dev'), service, 'base-url')} `);
+        vi.stubEnv('JIRA_TICKET', '$JIRA_TICKET');
+        for (const service of services.filter((name) => name !== 'Platform')) expect(workflow).toContain(`--name "${ssmParameterName(getStageConfig('dev'), service, 'base-url')}" `);
+        vi.unstubAllEnvs();
+    });
+
+    // Without the ticket, the names are those of `dev` itself.
+    it.each(['e2e.yaml', 'e2e-cleanup.yaml'])('reads the ticket in %s before it deploys or destroys anything', (file) => {
+        const workflow = read(`.github/workflows/${file}`);
+        const ticket = workflow.indexOf('/get-jira-ticket@');
+        expect(ticket).toBeGreaterThan(-1);
+        expect(ticket).toBeLessThan(workflow.indexOf('stack-names:'));
+    });
+
+    it.each(['e2e.yaml', 'e2e-cleanup.yaml'])('makes only the runs of one branch wait for each other in %s', (file) => {
+        // On the whole workflow, so it starts at the margin.
+        expect(read(`.github/workflows/${file}`)).toContain('\nconcurrency:\n  group: storefront-dev-${{ github.head_ref }}\n  queue: max\n');
+    });
+
+    it('destroys the stacks in the same job when the deploy fails or is cancelled', () => {
+        const workflow = read('.github/workflows/e2e.yaml');
+        // The condition of the teardown reads the deploy step by its id. Without the id it is never true.
+        const deploy = workflow.indexOf('        id: deploy\n        uses: fushinoryuu/gha-workflows/.github/actions/cdk-deploy@main\n');
+        const teardown = workflow.indexOf("        if: always() && (steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled')\n        uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main\n");
+        expect(deploy).toBeGreaterThan(-1);
+        expect(teardown).toBeGreaterThan(deploy);
     });
 
     it.each(['e2e.yaml', 'e2e-cleanup.yaml'])('is the same in the destroy step of %s, the services before what they depend on', (file) => {

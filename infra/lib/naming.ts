@@ -1,9 +1,18 @@
 import { projectStackPrefix, stages } from './config/stages';
 import type { ServiceName, SharedStackName, StageConfig, StageName } from './config/stages';
 
-/** Builds `Storefront-<stage>-<Service>`, for example `Storefront-dev-Customers`. */
+/**
+ * The part of a name that says which deployment it belongs to: the stage, and in `dev` the ticket in `JIRA_TICKET` when it is set.
+ * A pull request run sets it, so each pull request has its own copy of `dev`. `prod` ignores it.
+ */
+function deployment({ name }: StageConfig): string[] {
+    const ticket = process.env['JIRA_TICKET'];
+    return name === 'dev' && ticket ? [name, ticket] : [name];
+}
+
+/** Builds `Storefront-<stage>-<Service>`, for example `Storefront-dev-Customers`, or `Storefront-dev-BEP-123-Customers` for the copy of a ticket. */
 export function stackName(config: StageConfig, service: ServiceName): string {
-    return `${config.stackPrefix}-${config.name}-${service}`;
+    return [config.stackPrefix, ...deployment(config), service].join('-');
 }
 
 /** Builds `Storefront-<Stack>` for a stack that belongs to no stage, for example `Storefront-Secrets`. */
@@ -17,11 +26,11 @@ export function launchDarklySdkKeySecretName(stage: StageName): string {
 }
 
 /**
- * Name of the stage's event bus, `storefront-<stage>-platform-bus`. A bus has a name that is fixed, because CDK builds one from the construct path when it is given none,
- * and that path has no stage in it: `dev` and `prod` share the account and region, so the second stage to deploy would be refused the name.
+ * Name of the stage's event bus, `storefront-<stage>-platform-bus`, with the ticket after the stage in the copy of one. A bus has a name that is fixed, because CDK builds one from the construct path when it is given none,
+ * and that path has no stage in it: every deployment shares the account and region, so the second one would be refused the name.
  */
 export function eventBusName(config: StageConfig): string {
-    return `${projectStackPrefix.toLowerCase()}-${config.name}-platform-bus`;
+    return [projectStackPrefix.toLowerCase(), ...deployment(config), 'platform-bus'].join('-');
 }
 
 /** Name of the `Database` stack this stage uses, which another stage may own. */
@@ -29,9 +38,9 @@ export function databaseStackName(config: StageConfig): string {
     return stackName(stages[config.databaseStage], 'Database');
 }
 
-/** Builds the name of an SSM parameter, `/storefront/<stage>/<service>/<name>`, for example `/storefront/dev/platform/event-bus-name`. */
+/** Builds the name of an SSM parameter, `/storefront/<stage>/<service>/<name>`, for example `/storefront/dev/platform/event-bus-name`. The copy of a ticket has it after the stage: `/storefront/dev/BEP-123/platform/event-bus-name`. */
 export function ssmParameterName(config: StageConfig, service: ServiceName, name: string): string {
-    return `/${projectStackPrefix.toLowerCase()}/${config.name}/${service.toLowerCase()}/${name}`;
+    return `/${[projectStackPrefix.toLowerCase(), ...deployment(config), service.toLowerCase(), name].join('/')}`;
 }
 
 /** The kinds of caller that get an API key (decision 0005). The platform stack owns one key of each kind. */

@@ -25,7 +25,7 @@ What the project costs when it is idle and when it is used, what to avoid, and h
 | EventBridge Pipes                          | $0.40 per million requests after filtering, where each 64 KB chunk of payload is one request. The pricing page does not name a region for this price.                                    |
 | Lambda, API Gateway, DynamoDB, EventBridge | Per request or per unit of work. At demo volume this is small next to the lines above. I did not check the rates.                                                                        |
 
-A pull request costs endpoint hours for as long as its stacks are up, about $0.24 a day, because they stay up until a pull request is closed (decision 0002). To that comes Aurora capacity from the moment it wakes the cluster until the cluster pauses again. The pause comes an hour after the last request (decision 0007), so an idle hour after each run is billed. At the lowest nonzero capacity (0.5 ACU) an hour is about $0.06, and at the maximum of 4 ACU it is $0.48. I have not measured what the cluster uses while it waits, and the Phase 6 cost review measures one run for real.
+Each open pull request has stacks of its own, which stay up until it is closed (decision 0002). Their alarms cost about 7 cents a day, once the 10 free ones are used up. With the customers stack they will also cost endpoint hours, about $0.24 a day. To that comes Aurora capacity from the moment it wakes the cluster until the cluster pauses again. The pause comes an hour after the last request (decision 0007), so an idle hour after each run is billed. At the lowest nonzero capacity (0.5 ACU) an hour is about $0.06, and at the maximum of 4 ACU it is $0.48. I have not measured what the cluster uses while it waits, and the Phase 6 cost review measures one run for real.
 
 Two worst cases to keep in mind:
 
@@ -58,12 +58,12 @@ These are known ways to spend less. None is built.
 
 The teardown of the stacks that exist today runs in GitHub Actions (`docs/aws-setup.md`). The database steps, and a rehearsal of the whole order, are planned for Phase 6.
 
-**A pull request teardown (fast mode).** It runs when the deploy of a run fails or is cancelled, and when a pull request is closed. It leaves `prod`, the database stack and the `main` schema alone:
+**A pull request teardown (fast mode).** It runs when the deploy of a run fails or is cancelled, and when a pull request is closed. It destroys the stacks of that pull request only, and leaves `prod`, the database stack and the `main` schema alone:
 
 1. Clean the schema of the pull request through the Flyway runner. This comes first, because the runner is destroyed with its stack.
-2. Destroy the `dev` per-run stacks, from an explicit list, never with `cdk destroy --all`: `Shipping`, `Orders`, `Customers`, then `Platform`. The service stacks depend on `Platform`, so CDK destroys them first.
+2. Destroy the `dev` per-run stacks of the pull request, from an explicit list, never with `cdk destroy --all`: `Shipping`, `Orders`, `Customers`, then `Platform`. The service stacks depend on `Platform`, so CDK destroys them first.
 
-Nothing runs on a schedule, so stacks that a teardown missed stay up, and cost money, until the next pull request is closed or someone destroys them.
+Nothing runs on a schedule, so stacks that a teardown missed stay up, and cost money, until someone destroys them (`docs/aws-setup.md`). Closing another pull request does not touch them.
 
 **A full teardown.** It takes `prod` down and loses its data:
 

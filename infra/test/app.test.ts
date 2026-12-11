@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../lib/app';
 import { InvalidAlarmRecipientError } from '../lib/config/alarm-recipients';
 import { stageNames, stages } from '../lib/config/stages';
@@ -71,6 +71,28 @@ describe('createApp', () => {
             expect(() => createApp(undefined, { ALARM_RECIPIENTS: 'nope' })).not.toThrow();
         });
     });
+
+    it('builds a copy of dev that shares no fixed name with it when JIRA_TICKET is set, so both can be up', () => {
+        /** The names that a second deployment in the account would be refused. */
+        const fixedNames = () =>
+            createApp({ context: { stage: 'dev' } })
+                .synth()
+                .stacks.filter((stack) => stack.tags['stage'] === 'dev')
+                .flatMap((stack) => [
+                    stack.stackName,
+                    ...Object.values((stack.template as { Resources: Record<string, { Type: string; Properties: { Name?: string } }> }).Resources)
+                        .filter((resource) => ['AWS::SSM::Parameter', 'AWS::Events::EventBus'].includes(resource.Type))
+                        .map((resource) => resource.Properties.Name)
+                ]);
+        const dev = fixedNames();
+        vi.stubEnv('JIRA_TICKET', 'BEP-123');
+        const copy = fixedNames();
+        vi.unstubAllEnvs();
+
+        expect(copy).toContain('Storefront-dev-BEP-123-Orders');
+        expect(copy).toHaveLength(dev.length);
+        expect(copy.filter((name) => dev.includes(name))).toEqual([]);
+    }, 60000);
 
     it('builds only the stacks that belong to no stage when no stage is named', () => {
         const assembly = createApp().synth();

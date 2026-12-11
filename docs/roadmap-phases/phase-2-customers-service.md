@@ -59,7 +59,7 @@ Follow decision 0006 from Phase 0: the Data API for the app functions (outside t
 
 - [ ] **If using the RDS Data API:** Lambda functions call the Data API with the cluster and secret ARNs, outside a VPC. Write a small `SqlExecutor` interface (`query`, `transaction`) with a Data API implementation for AWS and a `pg` implementation for local and CI tests, so repository code is the same in both. Parameter styles differ (named versus positional), so the adapters translate.
 - [ ] **If using a VPC Lambda:** place functions in isolated or private subnets, add the required endpoints (for example Secrets Manager) without a NAT gateway if possible, and use a connection pool that is created once per execution environment. An RDS Proxy would prevent auto-pause, so accept the cost or give up scale to zero.
-- [ ] Record the outcome in the decision record, including what it means for local testing.
+- [x] Record the outcome in the decision record, including what it means for local testing. It is decision 0006: the Data API for the app, behind a `SqlExecutor` interface that has a `pg` implementation for tests.
 
 ### 2. Database infrastructure
 
