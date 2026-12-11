@@ -7,7 +7,6 @@ import { ordersClient } from '../support/client';
 import { setClientVariables } from '../support/environment';
 import { pollUntil } from '../support/poll';
 import { newRunId } from '../support/run-id';
-import { stages } from '../../../infra/lib/config/stages';
 import { loadTarget, readTestsKey } from '../support/target';
 
 let root: string;
@@ -31,11 +30,11 @@ describe('loadTarget', () => {
 
     it('says what to check when the parameter cannot be read', async () => {
         const readParameter = () => Promise.reject(new Error('ParameterNotFound'));
-        await expect(loadTarget({ rootDir: root, stage: 'dev', service: 'Orders', readParameter })).rejects.toThrow(/orders\/base-url: ParameterNotFound Is the stack Storefront-dev-Orders deployed/);
+        await expect(loadTarget({ rootDir: root, stage: 'dev', service: 'Orders', readParameter })).rejects.toThrow(/orders\/base-url: ParameterNotFound Is the Orders stack of dev deployed/);
     });
 
     it('says to get the keys when there is no key file', async () => {
-        await expect(readTestsKey(root, stages.dev)).rejects.toThrow(/Cannot read .*dev\.json.*get-api-keys -- --stage dev/);
+        await expect(readTestsKey(root, 'dev')).rejects.toThrow(/Cannot read .*dev\.json.*get-api-keys -- --stage dev/);
     });
 
     it.each([
@@ -45,7 +44,7 @@ describe('loadTarget', () => {
         ['null', 'null']
     ])('fails on a file with %s without quoting it', async (_name, text) => {
         await writeKeys(text);
-        const error = await readTestsKey(root, stages.dev).then(
+        const error = await readTestsKey(root, 'dev').then(
             () => undefined,
             (failure: Error) => failure
         );
@@ -88,21 +87,6 @@ describe('setClientVariables', () => {
         await expect(setClientVariables({ env, rootDir: root, readParameter })).rejects.toThrow(`Unknown stage "${stage}" in TEST_ENV. The suite calls a deployed stage: dev or prod.`);
         expect(names).toEqual([]);
         expect(env).toEqual({ TEST_ENV: stage });
-    });
-
-    it('calls the copy of the ticket that TEST_TICKET names, with the key of that copy', async () => {
-        await writeKeys('{"tests":"dev-value-1234"}');
-        await writeKeys('{"tests":"copy-value-5678"}', 'dev-bep123');
-        const env: NodeJS.ProcessEnv = { TEST_TICKET: 'bep123' };
-
-        await setClientVariables({ env, rootDir: root, readParameter });
-
-        expect(env).toMatchObject({ TESTCLIENT_DEV_TESTS_API_KEY: 'copy-value-5678' });
-        expect(names).toEqual(['/storefront/dev/bep123/orders/base-url']);
-    });
-
-    it('says how to get the keys of the copy when its file is missing', async () => {
-        await expect(setClientVariables({ env: { TEST_TICKET: 'bep123' }, rootDir: root, readParameter })).rejects.toThrow(/dev-bep123\.json.*get-api-keys -- --stage dev --ticket bep123/);
     });
 
     it('sets nothing when there is no key file', async () => {

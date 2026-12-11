@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
     test: {
+        // The names of `dev` follow this variable, so a value in the shell must not reach the tests.
+        env: { JIRA_TICKET: '' },
         // Off unless asked for, because it slows the run down: `npm test -- --coverage` writes the report to coverage/.
         coverage: {
             provider: 'v8',

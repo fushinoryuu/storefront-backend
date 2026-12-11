@@ -46,11 +46,6 @@ export type StackLifecycle = 'persistent' | 'per-run' | 'external';
 
 export interface StageConfig {
     readonly name: StageName;
-    /**
-     * Set when this is the copy of the stage that belongs to one ticket, such as `bep123`: the same settings and tags, and every fixed name with the ticket in it.
-     * A pull request run deploys such a copy of `dev`, the only stage that has them. `getStageConfig` sets it.
-     */
-    readonly ticket?: string;
     /** First part of every stack name: `<stackPrefix>-<stage>-<Service>`. */
     readonly stackPrefix: string;
     /** `DESTROY` in every stage: a stack is deleted with everything it made (decision 0002). Termination protection is not a stage setting, only a stack that would break others or lose data has it. */
@@ -99,7 +94,7 @@ const apiLimits: ApiLimits = {
 };
 
 export const stages: Readonly<Record<StageName, StageConfig>> = {
-    // Each pull request run deploys and tests a copy of it, which stays up until the pull request is closed. It shares the cluster owned by `prod`.
+    // Where pull request runs deploy and test, until a pull request is closed. It shares the cluster owned by `prod`.
     dev: {
         name: 'dev',
         stackPrefix: projectStackPrefix,
@@ -155,15 +150,9 @@ export function isStageName(value: unknown): value is StageName {
 
 export class UnknownStageError extends Error {}
 
-export class InvalidTicketError extends UnknownStageError {}
-
-/** The config of a stage, or of the copy of `dev` that belongs to a ticket. A ticket that is given but empty is an error, so it never falls back to `dev` itself. */
-export function getStageConfig(stage: unknown, ticket?: unknown): StageConfig {
+export function getStageConfig(stage: unknown): StageConfig {
     if (!isStageName(stage)) {
         throw new UnknownStageError(`Unknown stage "${String(stage)}". Pass one of: ${stageNames.join(', ')} (for example -c stage=dev).`);
     }
-    if (ticket === undefined) return stages[stage];
-    if (stage !== 'dev') throw new InvalidTicketError(`Only dev has a copy for each ticket, so a ticket cannot go with the stage ${stage}.`);
-    if (typeof ticket !== 'string' || !/^bep[0-9]+$/.test(ticket)) throw new InvalidTicketError(`Unknown ticket "${String(ticket)}". Pass bep and the number (for example -c ticket=bep123).`);
-    return { ...stages[stage], ticket };
+    return stages[stage];
 }

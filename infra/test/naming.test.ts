@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { getStageConfig, stages } from '../lib/config/stages';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stages } from '../lib/config/stages';
 import { alarmTopicArnParameterName, apiKeyIdParameterName, databaseStackName, eventBusName, eventBusNameParameterName, launchDarklySdkKeySecretName, sharedStackName, ssmParameterName, stackName } from '../lib/naming';
 
 describe('stackName', () => {
@@ -51,17 +51,21 @@ describe('ssmParameterName', () => {
     });
 });
 
-describe('the copy of a ticket', () => {
-    const copy = getStageConfig('dev', 'bep123');
+describe('with JIRA_TICKET set', () => {
+    afterEach(() => void vi.unstubAllEnvs());
 
-    it('has the ticket after the stage in every fixed name', () => {
-        expect(stackName(copy, 'Orders')).toBe('Storefront-dev-bep123-Orders');
-        expect(eventBusName(copy)).toBe('storefront-dev-bep123-platform-bus');
-        expect(ssmParameterName(copy, 'Orders', 'base-url')).toBe('/storefront/dev/bep123/orders/base-url');
-        expect(apiKeyIdParameterName(copy, 'tests')).toBe('/storefront/dev/bep123/platform/tests-api-key-id');
+    it('puts the ticket after the stage in every fixed name of dev', () => {
+        vi.stubEnv('JIRA_TICKET', 'BEP-123');
+        expect(stackName(stages.dev, 'Orders')).toBe('Storefront-dev-BEP-123-Orders');
+        expect(eventBusName(stages.dev)).toBe('storefront-dev-BEP-123-platform-bus');
+        // Still under /storefront/dev/, where the CI role may read.
+        expect(ssmParameterName(stages.dev, 'Orders', 'base-url')).toBe('/storefront/dev/BEP-123/orders/base-url');
+        expect(databaseStackName(stages.dev)).toBe('Storefront-prod-Database');
     });
 
-    it('uses the Database stack of prod, as dev does', () => {
-        expect(databaseStackName(copy)).toBe('Storefront-prod-Database');
+    it('changes nothing in prod', () => {
+        vi.stubEnv('JIRA_TICKET', 'BEP-123');
+        expect(stackName(stages.prod, 'Orders')).toBe('Storefront-prod-Orders');
+        expect(ssmParameterName(stages.prod, 'Orders', 'base-url')).toBe('/storefront/prod/orders/base-url');
     });
 });

@@ -49,28 +49,6 @@ describe('runGetApiKeys', () => {
         expect(names).toEqual(['/storefront/prod/platform/tests-api-key-id', '/storefront/prod/platform/services-api-key-id', '/storefront/prod/platform/admin-api-key-id']);
     });
 
-    it('reads the copy of a ticket, and writes its own file', async () => {
-        const names: string[] = [];
-        const source: KeySource = { ...fakeSource(), parameter: (name) => (names.push(name), Promise.resolve('id-tests')) };
-        const run = capture();
-        expect(await runGetApiKeys(root, ['--stage', 'dev', '--ticket', 'bep123'], source, run.log)).toBe(0);
-
-        expect(names).toContain('/storefront/dev/bep123/platform/tests-api-key-id');
-        expect(run.out).toEqual(['Wrote the tests, services, admin API keys of dev for bep123 to .api-keys/dev-bep123.json.']);
-        await expect(stat(path.join(root, keysDirectory, 'dev.json'))).rejects.toThrow();
-    });
-
-    it.each([
-        ['no value', ['--stage', 'dev', '--ticket']],
-        ['an empty value', ['--stage', 'dev', '--ticket', '']],
-        ['the stage prod', ['--stage', 'prod', '--ticket', 'bep123']]
-    ])('refuses --ticket with %s, and writes nothing', async (_name, args) => {
-        const run = capture();
-        expect(await runGetApiKeys(root, args, fakeSource(), run.log)).toBe(1);
-        expect(run.err.join('\n')).toMatch(/Unknown ticket|Only dev has a copy/);
-        await expect(stat(path.join(root, keysDirectory))).rejects.toThrow();
-    });
-
     it('asks for a stage when none is given', async () => {
         const run = capture();
         expect(await runGetApiKeys(root, [], fakeSource(), run.log)).toBe(1);

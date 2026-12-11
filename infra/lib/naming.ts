@@ -1,12 +1,16 @@
 import { projectStackPrefix, stages } from './config/stages';
 import type { ServiceName, SharedStackName, StageConfig, StageName } from './config/stages';
 
-/** The part of a name that says which deployment it belongs to: the stage, and the ticket when it is the copy of one. */
-function deployment(config: StageConfig): string[] {
-    return config.ticket === undefined ? [config.name] : [config.name, config.ticket];
+/**
+ * The part of a name that says which deployment it belongs to: the stage, and in `dev` the ticket in `JIRA_TICKET` when it is set.
+ * A pull request run sets it, so each pull request has its own copy of `dev`. `prod` ignores it.
+ */
+function deployment({ name }: StageConfig): string[] {
+    const ticket = process.env['JIRA_TICKET'];
+    return name === 'dev' && ticket ? [name, ticket] : [name];
 }
 
-/** Builds `Storefront-<stage>-<Service>`, for example `Storefront-dev-Customers`, or `Storefront-dev-bep123-Customers` for the copy of a ticket. */
+/** Builds `Storefront-<stage>-<Service>`, for example `Storefront-dev-Customers`, or `Storefront-dev-BEP-123-Customers` for the copy of a ticket. */
 export function stackName(config: StageConfig, service: ServiceName): string {
     return [config.stackPrefix, ...deployment(config), service].join('-');
 }
@@ -34,7 +38,7 @@ export function databaseStackName(config: StageConfig): string {
     return stackName(stages[config.databaseStage], 'Database');
 }
 
-/** Builds the name of an SSM parameter, `/storefront/<stage>/<service>/<name>`, for example `/storefront/dev/platform/event-bus-name`. The copy of a ticket has it after the stage: `/storefront/dev/bep123/platform/event-bus-name`. */
+/** Builds the name of an SSM parameter, `/storefront/<stage>/<service>/<name>`, for example `/storefront/dev/platform/event-bus-name`. The copy of a ticket has it after the stage: `/storefront/dev/BEP-123/platform/event-bus-name`. */
 export function ssmParameterName(config: StageConfig, service: ServiceName, name: string): string {
     return `/${[projectStackPrefix.toLowerCase(), ...deployment(config), service.toLowerCase(), name].join('/')}`;
 }

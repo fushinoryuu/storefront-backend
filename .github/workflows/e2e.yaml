@@ -10,44 +10,20 @@ permissions:
   id-token: write
 
 jobs:
-  # A job of its own, because the concurrency group of the next one needs the ticket.
-  ticket:
+  e2e:
     # A fork cannot get the role, and a Dependabot branch does not deploy (docs/conventions.md).
     if: github.event.pull_request.head.repo.full_name == github.repository && !startsWith(github.head_ref, 'dependabot/')
 
     runs-on: ubuntu-latest
 
-    timeout-minutes: 5
-
-    outputs:
-      ticket: ${{ steps.ticket.outputs.ticket }}
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - id: ticket
-        run: bash .github/scripts/ticket-of-branch.sh
-        env:
-          BRANCH: ${{ github.head_ref }}
-
-  e2e:
-    needs: ticket
-
-    runs-on: ubuntu-latest
-
     timeout-minutes: 30
 
-    # The role trusts only jobs of this environment.
     environment: dev
 
-    # One run of a ticket changes its stacks at a time, and runs of different tickets do not wait for each other.
-    # Every run waits its turn, and none is cancelled by a newer one (decision 0006).
+    # Runs of one branch wait for each other, because they change the same stacks. Other branches do not wait.
     concurrency:
-      group: storefront-dev-${{ needs.ticket.outputs.ticket }}
+      group: storefront-dev-${{ github.head_ref }}
       queue: max
-
-    env:
-      TICKET: ${{ needs.ticket.outputs.ticket }}
 
     steps:
       - uses: actions/checkout@v7
@@ -65,6 +41,9 @@ jobs:
           aws-region: us-west-2
           mask-aws-account-id: true
 
+      - name: Get Jira ticket
+        uses: fushinoryuu/gha-workflows/.github/actions/get-jira-ticket@BEP-62-get-jira-ticket-from-branch-name
+
       - name: Generate schemas
         run: npm run generate:schemas
 
@@ -73,28 +52,27 @@ jobs:
         uses: fushinoryuu/gha-workflows/.github/actions/cdk-deploy@main
         with:
           stack-names: Platform,Orders
-          context: stage=dev,ticket=${{ needs.ticket.outputs.ticket }}
+          context: stage=dev
 
       # A deploy that failed or was cancelled leaves stacks that are no use. It is a step of this job and not a job of its own,
-      # so that the next run of the ticket cannot deploy before the stacks are gone.
+      # so that the next run of the branch cannot deploy before the stacks are gone.
       - name: Destroy Storefront Stacks after a failed deploy
         if: always() && (steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled')
         uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main
         with:
           stack-names: Orders,Platform
-          context: stage=dev,ticket=${{ needs.ticket.outputs.ticket }}
+          context: stage=dev
 
       # This log is public. A mask hides the host from every later line of it, such as the message of a failing test.
       # A service that is added to the deploy needs its host masked here too.
       - name: Mask the API host
         run: |
-          url=$(aws ssm get-parameter --name "/storefront/dev/$TICKET/orders/base-url" --query Parameter.Value --output text)
+          url=$(aws ssm get-parameter --name "/storefront/dev/$JIRA_TICKET/orders/base-url" --query Parameter.Value --output text)
           host=${url#https://}
           echo "::add-mask::${host%%/*}"
 
-      - run: npm run get-api-keys -- --stage dev --ticket "$TICKET"
+      - run: npm run get-api-keys -- --stage dev
 
       - run: npm run test:e2e:ci
         env:
           TEST_ENV: dev
-          TEST_TICKET: ${{ needs.ticket.outputs.ticket }}
