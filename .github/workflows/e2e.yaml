@@ -53,8 +53,7 @@ jobs:
           stack-names: Platform,Orders
           context: stage=dev
 
-      # A deploy that failed or was cancelled leaves stacks that are no use. It is a step of this job and not a job of its own,
-      # so that the next run of the branch cannot deploy before the stacks are gone.
+      # A deploy that failed or was cancelled leaves stacks that are no use.
       - name: Destroy Storefront Stacks after a failed deploy
         if: always() && (steps.deploy.outcome == 'failure' || steps.deploy.outcome == 'cancelled')
         uses: fushinoryuu/gha-workflows/.github/actions/cdk-destroy@main
