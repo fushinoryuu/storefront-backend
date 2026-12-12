@@ -16,6 +16,15 @@ describe('useDefaultProfile', () => {
     });
 });
 
+describe('the Dependabot groups', () => {
+    const config = readFileSync(path.resolve(import.meta.dirname, '../../.github/dependabot.yml'), 'utf8');
+
+    it('keeps vitest and its packages out of the catch-all group, which Dependabot would prefer over a wildcard', () => {
+        const catchAll = config.slice(config.indexOf('      npm-minor-and-patch:'), config.indexOf('    ignore:'));
+        expect(catchAll).toContain("        exclude-patterns:\n          - vitest\n          - '@vitest/*'\n");
+    });
+});
+
 describe('what CI deploys and destroys', () => {
     /** The services whose stacks CI deploys to `dev`. */
     const services = ['Platform', 'Orders'] as const;
