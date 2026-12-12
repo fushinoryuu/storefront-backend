@@ -6,7 +6,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 const entrypoint = fileURLToPath(new URL('../bin/storefront.ts', import.meta.url));
 
 function runEntrypoint(context?: Record<string, string>, extraEnv: Record<string, string> = {}) {
-    const env = { ...process.env, ALARM_RECIPIENTS: undefined, ...extraEnv, CDK_CONTEXT_JSON: context ? JSON.stringify(context) : undefined };
+    const env = { ...process.env, ALARM_RECIPIENTS: undefined, ENABLE_ALARMS: undefined, ...extraEnv, CDK_CONTEXT_JSON: context ? JSON.stringify(context) : undefined };
     return spawnSync(process.execPath, ['--import', 'tsx', entrypoint], {
         cwd: repoRoot,
         env,
@@ -29,6 +29,14 @@ describe('infra/bin/storefront.ts', () => {
         expect(result.status).toBe(1);
         expect(result.stderr).toMatch(/^ALARM_RECIPIENTS has an entry that is not an email address/);
         expect(result.stderr).not.toContain('typo-address');
+        expect(result.stderr.trim().split('\n')).toHaveLength(1);
+    }, 30_000);
+
+    it('exits 1 with a one-line message for a value of ENABLE_ALARMS that is neither true nor false', () => {
+        const result = runEntrypoint({ stage: 'dev' }, { ENABLE_ALARMS: 'yes' });
+
+        expect(result.status).toBe(1);
+        expect(result.stderr).toMatch(/^ENABLE_ALARMS must be true or false/);
         expect(result.stderr.trim().split('\n')).toHaveLength(1);
     }, 30_000);
 

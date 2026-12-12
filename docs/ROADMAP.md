@@ -141,7 +141,7 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
   - [x] Built, tested and deployed to `dev` on 2026-11-18, with the SSM values listed and the alarm email confirmed. Deployed to `prod` on 2026-11-22, with its SSM values read.
 - [x] Script to retrieve key values after deploy
 - [x] Constructs: `ServiceFunction`, `ServiceApi`, `EventConsumer`, alarms, tagging
-  - [x] Done: `ServiceFunction`, the Lambda alarms, `EventConsumer`, and `ServiceApi` (routes under `/v<N>` with an API key, usage plans, access logs, base URL, built-in health and version routes, 5xx, 4xx and latency alarms), with tests and cdk-nag. `ServiceFunction`, `EventConsumer` and `ServiceApi` require the alarm topic
+  - [x] Done: `ServiceFunction`, the Lambda alarms, `EventConsumer`, and `ServiceApi` (routes under `/v<N>` with an API key, usage plans, access logs, base URL, built-in health and version routes, 5xx, 4xx and latency alarms), with tests and cdk-nag. `ServiceFunction`, `EventConsumer` and `ServiceApi` require the alarm topic. The app has the alarms only when `ENABLE_ALARMS` is `true`
   - [x] Done: the rest of `ServiceApi`: the `adminOnly` flag, and gateway responses that answer with the shared error shape, with tests
   - [x] Done: the gateway responses and an admin-only route seen on a deployed API in `dev` on 2026-11-22 (`docs/platform.md`)
 - [x] API Gateway logging role: the account-wide role that access logs need, in its own stack that belongs to no stage (`Storefront-ApiGatewayAccount`). Deployed on 2026-11-20, and `aws apigateway get-account` shows its role
@@ -177,7 +177,7 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
 ### Phase 3: Orders (DynamoDB)
 
 - [ ] Access patterns, table design, indexes
-  - [x] Done: the design doc (`docs/services/orders-table-design.md`), the shape of the table in code, and the table in the orders stack, deployed once to `dev`.
+  - [x] Done: the design doc (`docs/services/orders-table-design.md`), the shape of the table in code, and the table in the orders stack, deployed to `dev` and `prod`.
   - [ ] Remaining: the list queries (slice D) and the stream reader (slice C).
 - [ ] Order API with idempotency key and optimistic locking
   - [x] Done: the idempotency key, in the handler and the repository, with tests against DynamoDB Local and a check on a deployed API in `dev` (`docs/services/orders.md`).
@@ -214,7 +214,7 @@ The boxes are ticked slice by slice (see [Slices](#slices)): a box is ticked whe
   - [x] Done: closing a pull request destroys its own stacks and leaves those of another open one up, seen on 2026-12-10
   - [ ] Remaining: the database and the later services, the `cdk diff` comment and its read-only role, the deploy of `prod` on merge, and the full mode
 - [ ] Dashboards, alarms, tracing
-  - [x] Done: the alarms of the APIs, functions, event consumer construct and orders table, and X-Ray on the functions
+  - [x] Done: the alarms of the APIs, functions, event consumer construct and orders table (created only when `ENABLE_ALARMS` is `true`), and X-Ray on the functions
   - [ ] Remaining: dashboards, the other alarms, tracing on the APIs, saved log queries, the canary and the business metrics
 - [ ] Security and cost review, teardown tested
   - [x] Done: `Platform` and `Orders` of `dev` destroyed, redeployed and destroyed again, with nothing left (`docs/services/orders.md`)

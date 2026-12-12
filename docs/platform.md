@@ -17,6 +17,8 @@ api.addRoute('GET', '/customers/{customerId}', getCustomer);
 
 The platform stack must be deployed first: the service stack reads the alarm topic and the API key ids from SSM when it is deployed.
 
+The constructs always make the alarms described below, and the app takes every alarm out of the build unless `ENABLE_ALARMS` is `true` (`infra/lib/remove-alarms.ts`, [aws-setup.md](aws-setup.md)). It goes by resource type, so an alarm that a new construct or stack adds is covered too. While the switch is off, nothing may refer to an alarm, such as a dashboard widget or a stack output: the synth fails, because the alarm it names is not in the template.
+
 ## Platform stack
 
 `PlatformStack` (`Storefront-<stage>-Platform`) holds what the services of a stage share:

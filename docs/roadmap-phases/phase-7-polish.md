@@ -94,6 +94,8 @@ Only claim what you measured. Record the date, region, and settings.
 - [x] License, repository description, and topics.
 - [ ] Verify a fresh clone can follow the README to a deployed `dev` stage.
 - [ ] Confirm the budget alarm and teardown instructions, and decide whether to leave the stack running or point readers to the demo recording instead. A public API with a key in the README is not acceptable. If you leave it running, keep keys private.
+  - [x] Done: the maintainer decided on 2026-12-04 to keep `prod` deployed (`docs/services/orders.md`).
+  - [ ] Remaining: confirm the budget alarm and the teardown instructions.
 
 ### 8. Resume and interview material
 

@@ -82,7 +82,7 @@ Tags: `orders` and `products`. The API accepts all three kinds of key, because `
 - [x] `ServiceApi` (REST API) routes with `apiKeyRequired` and the shared usage plans. The API accepts the `tests` and `services` keys, and `admin` is added with `listOrders` (slice D). The check on `dev` used the `tests` key.
 - [x] Point-in-time recovery setting, with the table destroyed with its stack in every stage (decision 0002). The stage setting `pointInTimeRecovery` is on in `prod` and off in `dev`, template tests for both stages check that nothing is retained, and `npm run destroy:orders` removed the `dev` stack with its table. The recovery of a deployed `prod` table is tracked in the Phase 0 box.
 - [ ] Alarms: Lambda errors, API 5xx, DynamoDB throttles and system errors, Pipes failures.
-  - [x] Done: every function and the API have their alarms from the constructs, and the table has two (throttled requests and system errors). All 17 alarms of the `dev` stack exist and were in `OK` after the check.
+  - [x] Done: every function and the API have their alarms from the constructs, and the table has two (throttled requests and system errors). All 17 alarms of the `dev` stack existed and were in `OK` after the check. They are now created only when `ENABLE_ALARMS` is `true` (`docs/aws-setup.md`).
   - [ ] Remaining: the Pipes alarm (slice C).
 
 ### 3. Order placement
@@ -95,13 +95,16 @@ Tags: `orders` and `products`. The API accepts all three kinds of key, because `
 - [x] Price the items from the catalog. `priceItems`, with unit tests, and the total of the order placed on `dev` was the catalog's.
 - [x] Write the order item and the idempotency record in one `TransactWriteItems` call. The repository does it, and the tests run it against DynamoDB Local. The order placed on `dev` was read back, and the repeat of its key answered with it.
 - [x] Return 201 with the order and a `Location` header. The handler does it, and a test checks the body against the `Order` schema of the spec. The `dev` answer had both.
-- [ ] Do not publish the event here. The outbox (below) does it from the table change.
+- [x] Do not publish the event here. The outbox (below) does it from the table change.
+  - [x] Done: `createOrder` publishes nothing. Its only grants are `GetItem` and `PutItem` on the table, which a template test checks. The outbox itself is task 5 (slice C).
 
 Decision 0009 records the synchronous call to customers, and what you would do at larger scale (keep a local customer projection updated by `CustomerCreated` and `CustomerUpdated` events, accepting eventual consistency).
 
 ### 4. Concurrency
 
 - [ ] Every order has a `version` attribute. Updates use conditional expressions on the version (and on the allowed previous status). A failed condition returns 409 or retries, depending on the case.
+  - [x] Done: an order is created with `version` 1.
+  - [ ] Remaining: the conditional updates (slice D).
 - [ ] A test that runs two cancellations, and a cancellation racing a shipment update, and asserts exactly one wins and the final state is valid.
 
 ### 5. Outbox: DynamoDB Streams to EventBridge Pipes

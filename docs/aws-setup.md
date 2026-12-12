@@ -110,16 +110,31 @@ Two workflows use it. They deploy and destroy with the `cdk-deploy` and `cdk-des
 
 The copy is named after the ticket in the branch name: a branch `BEP-123-add-address-api` deploys `Storefront-dev-BEP-123-Platform` and `Storefront-dev-BEP-123-Orders`. The `get-jira-ticket` action of the same repository as the other two puts the key in `JIRA_TICKET`, and the names follow it ([conventions.md](conventions.md)). On a branch with no ticket key the action fails, before anything is deployed or destroyed. The runs of one branch, and its cleanup, wait for each other, and other branches run at the same time. Two pull requests with the same ticket share one copy, so do not have both open.
 
-A stack that stays up costs money while idle ([cost.md](cost.md)). Nothing but the cleanup destroys a copy, so after a cleanup that failed, destroy it by hand:
+A stack that stays up can cost money while idle ([cost.md](cost.md)). Nothing but the cleanup destroys a copy, so after a cleanup that failed, destroy it by hand:
 
 ```
 JIRA_TICKET=BEP-123 npm run destroy:orders -- -c stage=dev
 JIRA_TICKET=BEP-123 npm run destroy:platform -- -c stage=dev
 ```
 
+## Alarms
+
+The CloudWatch alarms are off by default, in every stage, `prod` included, because they cost money by the month ([cost.md](cost.md)). The `ENABLE_ALARMS` environment variable turns them on. It is read when the stack is built:
+
+```
+ENABLE_ALARMS=true npm run deploy:orders -- -c stage=prod
+```
+
+- `true` creates the alarms. `false`, empty or not set creates none. Any other value stops the build with a one-line message.
+- **A later deploy without the variable removes them.** Have it on every deploy of a stage that should keep its alarms. A workflow that deploys such a stage (Phase 6) has to set it too.
+- A line `ENABLE_ALARMS=true` in the `.env` file at the repo root applies to every stage. A value set for one command wins over the file, so `ENABLE_ALARMS=false` in front leaves them out.
+- A deployed stack keeps its alarms, or goes without, until it is deployed again.
+- The `End to end` workflow does not set it, so the copy of a pull request has no alarms.
+- The alarm topic of `Platform` and its subscriptions are there either way. With the alarms off, nothing sends an email when a stage breaks.
+
 ## Alarm emails
 
-The alarm topic of the platform stack emails the addresses in the `ALARM_RECIPIENTS` environment variable, a comma-separated list. It is read when the stack is built, so no address is in the repo. Each address gets a confirmation email from AWS, and has to follow its link before it receives anything.
+The alarm topic of the platform stack emails the addresses in the `ALARM_RECIPIENTS` environment variable, a comma-separated list. It is read when the stack is built, so no address is in the repo. Each address gets a confirmation email from AWS, and has to follow its link before it receives anything. An alarm sends an email only when the stack that has it was deployed with the alarms on (above).
 
 Put the variable in a `.env` file at the repo root, which git ignores and the CDK app loads:
 

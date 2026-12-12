@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../lib/app';
 import { InvalidAlarmRecipientError } from '../lib/config/alarm-recipients';
+import { InvalidEnableAlarmsError } from '../lib/config/alarms-switch';
 import { stageNames, stages } from '../lib/config/stages';
 
 describe('createApp', () => {
@@ -70,6 +71,55 @@ describe('createApp', () => {
         it('are not read when no stage is named', () => {
             expect(() => createApp(undefined, { ALARM_RECIPIENTS: 'nope' })).not.toThrow();
         });
+    });
+
+    describe.each(stageNames)('the alarm switch in %s', (stage) => {
+        type Resource = { Type: string; Properties: { AlarmActions?: unknown[] } };
+        /** The resources of each stack, without the CDK metadata, which names the constructs that are in the stack. */
+        const resourcesOf = (env: NodeJS.ProcessEnv) =>
+            Object.fromEntries(
+                createApp({ context: { stage }, analyticsReporting: false }, env)
+                    .synth()
+                    .stacks.map((stack) => [stack.stackName, (stack.template as { Resources?: Record<string, Resource> }).Resources ?? {}])
+            );
+        const isAlarm = ([, resource]: [string, Resource]) => ['AWS::CloudWatch::Alarm', 'AWS::CloudWatch::CompositeAlarm'].includes(resource.Type);
+        const alarmsOf = (stacks: Record<string, Record<string, Resource>>) =>
+            Object.entries(stacks).flatMap(([stackName, resources]) =>
+                Object.entries(resources)
+                    .filter(isAlarm)
+                    .map(([, resource]) => ({ stackName, resource }))
+            );
+
+        it.each([undefined, '', 'false'])(
+            'creates no alarm when ENABLE_ALARMS is %j',
+            (value) => {
+                expect(alarmsOf(resourcesOf({ ENABLE_ALARMS: value }))).toEqual([]);
+            },
+            30000
+        );
+
+        it('creates the 17 alarms of Orders when ENABLE_ALARMS is true, each notifying the alarm topic', () => {
+            const alarms = alarmsOf(resourcesOf({ ENABLE_ALARMS: 'true' }));
+
+            expect(alarms.map((alarm) => alarm.stackName)).toEqual(Array(17).fill(`Storefront-${stage}-Orders`));
+            for (const { resource } of alarms) {
+                expect(resource.Properties.AlarmActions).toEqual([{ Ref: expect.stringMatching(/^SsmParameterValuestorefront.*alarmtopicarn/) as string }]);
+            }
+        }, 30000);
+
+        it('changes nothing but the alarms, so the alarm topic stays', () => {
+            const on = resourcesOf({ ENABLE_ALARMS: 'true' });
+            const withoutAlarms = Object.fromEntries(Object.entries(on).map(([stackName, resources]) => [stackName, Object.fromEntries(Object.entries(resources).filter((entry) => !isAlarm(entry)))]));
+
+            expect(resourcesOf({})).toEqual(withoutAlarms);
+        }, 30000);
+    });
+
+    it('fails for a value of ENABLE_ALARMS that is neither true nor false, with no stage named too', () => {
+        for (const value of ['yes', 'TRUE', '1']) {
+            expect(() => createApp({ context: { stage: 'prod' } }, { ENABLE_ALARMS: value })).toThrow(InvalidEnableAlarmsError);
+            expect(() => createApp(undefined, { ENABLE_ALARMS: value })).toThrow(InvalidEnableAlarmsError);
+        }
     });
 
     it('builds a copy of dev that shares no fixed name with it when JIRA_TICKET is set, so both can be up', () => {

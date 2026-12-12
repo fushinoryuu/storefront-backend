@@ -96,7 +96,7 @@ Extend the Phase 0 workflow so every pull request runs:
 
 - [ ] **Dashboards** (CDK `Dashboard`): one per service plus an overview. Include API request count, 4xx and 5xx, latency (p50 and p95), Lambda errors, throttles, duration, concurrent executions, DynamoDB throttles and consumed capacity, queue depth and age of oldest message, DLQ depth, workflow failures, Aurora ACU and connections and whether the cluster is paused.
 - [ ] **Alarms** to the SNS topic, with thresholds chosen and written down: API 5xx rate, p95 latency, Lambda error rate, any message in a DLQ, oldest message age, Pipes failures, workflow failures, database connection saturation.
-  - [x] Done: the API alarms (5xx, 4xx, p95 latency), the function alarms (errors, throttles, duration), the dead-letter queue and oldest message alarms of `EventConsumer`, and the throttle and system error alarms of the orders table, all to the topic.
+  - [x] Done: the API alarms (5xx, 4xx, p95 latency), the function alarms (errors, throttles, duration), the dead-letter queue and oldest message alarms of `EventConsumer`, and the throttle and system error alarms of the orders table, all to the topic. They are created only when `ENABLE_ALARMS` is `true` (`docs/aws-setup.md`).
   - [ ] Remaining: Pipes, workflow and database alarms, and a review of the thresholds, which are starting points.
 - [ ] **Tracing:** X-Ray enabled on APIs, functions, and the state machine, with correlation ids searchable in logs.
   - [x] Done: X-Ray on every function of `ServiceFunction`, and the correlation id on every log line of the shared logger.
@@ -118,6 +118,8 @@ Write `docs/security.md` with findings and fixes.
 - [ ] **Network:** the database is not publicly accessible, and there is no NAT gateway unless a documented need appears.
 - [ ] **WAF** as an optional stretch, noting its cost.
 - [ ] **Dependencies:** a vulnerability scan in CI and a routine for updating dependencies.
+  - [x] Done: the routine. Dependabot opens update pull requests every week and raises security alerts (`docs/conventions.md`, Dependencies).
+  - [ ] Remaining: the scan in CI.
 
 ### 7. Cost review
 
@@ -146,7 +148,7 @@ One page each, written for someone woken up by an alarm:
 - A merge to main deploys `prod` with no manual steps (or one approval, if the optional gate is on) and runs the end-to-end suite against it.
 - A pull request run deploys to `dev` and passes the same checks, and closing the pull request leaves nothing behind except the shared database stack.
 - CI uses OIDC only, with no stored AWS access keys.
-- Dashboards show the health of every service, and each alarm has been triggered at least once on purpose in `dev` to prove it works.
+- Dashboards show the health of every service, and each alarm has been triggered at least once on purpose in `dev` (deployed with `ENABLE_ALARMS=true`) to prove it works.
 - The teardown procedure has been run and the redeploy from scratch succeeds.
 - Security and cost docs list findings and the decisions taken.
 
