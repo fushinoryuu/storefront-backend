@@ -118,6 +118,8 @@ Write `docs/security.md` with findings and fixes.
 - [ ] **Network:** the database is not publicly accessible, and there is no NAT gateway unless a documented need appears.
 - [ ] **WAF** as an optional stretch, noting its cost.
 - [ ] **Dependencies:** a vulnerability scan in CI and a routine for updating dependencies.
+  - [x] Done: the routine. Dependabot opens update pull requests every week and raises security alerts (`docs/conventions.md`, Dependencies).
+  - [ ] Remaining: the scan in CI.
 
 ### 7. Cost review
 

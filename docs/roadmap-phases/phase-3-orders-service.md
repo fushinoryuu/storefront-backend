@@ -95,13 +95,16 @@ Tags: `orders` and `products`. The API accepts all three kinds of key, because `
 - [x] Price the items from the catalog. `priceItems`, with unit tests, and the total of the order placed on `dev` was the catalog's.
 - [x] Write the order item and the idempotency record in one `TransactWriteItems` call. The repository does it, and the tests run it against DynamoDB Local. The order placed on `dev` was read back, and the repeat of its key answered with it.
 - [x] Return 201 with the order and a `Location` header. The handler does it, and a test checks the body against the `Order` schema of the spec. The `dev` answer had both.
-- [ ] Do not publish the event here. The outbox (below) does it from the table change.
+- [x] Do not publish the event here. The outbox (below) does it from the table change.
+  - [x] Done: `createOrder` publishes nothing. Its only grants are `GetItem` and `PutItem` on the table, which a template test checks. The outbox itself is task 5 (slice C).
 
 Decision 0009 records the synchronous call to customers, and what you would do at larger scale (keep a local customer projection updated by `CustomerCreated` and `CustomerUpdated` events, accepting eventual consistency).
 
 ### 4. Concurrency
 
 - [ ] Every order has a `version` attribute. Updates use conditional expressions on the version (and on the allowed previous status). A failed condition returns 409 or retries, depending on the case.
+  - [x] Done: an order is created with `version` 1.
+  - [ ] Remaining: the conditional updates (slice D).
 - [ ] A test that runs two cancellations, and a cancellation racing a shipment update, and asserts exactly one wins and the final state is valid.
 
 ### 5. Outbox: DynamoDB Streams to EventBridge Pipes

@@ -128,6 +128,8 @@ The harder ones are settled in their records:
 
 - [x] Budget alarm in place (see above), with a monthly limit you are comfortable with.
 - [ ] Avoid NAT gateways. They are a common source of surprise cost, and the default design does not need one.
+  - [x] Done: no stack that is built has a NAT gateway or a VPC (checked in the synthesized templates on 2026-12-12).
+  - [ ] Remaining: the VPC of the database stack, which is to have none (decision 0006).
 - [ ] DynamoDB in on-demand mode, short log retention, API throttling set low.
   - [x] Done: log retention is short and set by the stage (`ServiceFunction`, `ServiceApi`), and `ServiceApi` throttles every method at the `api.defaultThrottle` of the stage config, and the two that need no key at the lower `api.keylessThrottle`.
   - [x] Done: the orders table is on demand, and was deployed to `dev` on 2026-11-25.
