@@ -80,7 +80,7 @@ Wraps a REST API.
   - [x] Done: both routes answered in `dev` with no key on 2026-11-22.
 - [x] Publishes its base URL to SSM.
 - [x] 5xx, 4xx, and latency alarms attached to the alarm topic.
-  - [x] Done: `ServiceApi` takes the alarm topic (a required prop, as `ServiceFunction` does) and has three alarms on its stage (`ApiAlarms`): one 5xx in five minutes, 100 4xx or more in two of three windows, and a p95 latency of 5 seconds or more in two of three windows. They notify the topic, and a window with no requests is not a breach. The numbers are a starting point, and the delivery and operations phase tunes them. The template tests check the alarms and where they notify.
+  - [x] Done: `ServiceApi` takes the alarm topic (a required prop, as `ServiceFunction` does) and has three alarms on its stage (`ApiAlarms`): one 5xx in five minutes, 100 4xx or more in two of three windows, and a p95 latency of 5 seconds or more in two of three windows. They notify the topic, and a window with no requests is not a breach. The numbers are a starting point, and the delivery and operations phase tunes them. The template tests check the alarms and where they notify. The app takes all alarms out of a build unless `ENABLE_ALARMS` is `true` (`docs/aws-setup.md`).
   - [x] Done: the platform stack was deployed to `dev` again, and an alarm fired on purpose in `dev` on 2026-11-22: the 5xx alarm of the API went to ALARM after two 502s, and its email arrived, as did those of two function errors alarms.
 
 ### `EventConsumer`

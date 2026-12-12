@@ -82,7 +82,7 @@ Tags: `orders` and `products`. The API accepts all three kinds of key, because `
 - [x] `ServiceApi` (REST API) routes with `apiKeyRequired` and the shared usage plans. The API accepts the `tests` and `services` keys, and `admin` is added with `listOrders` (slice D). The check on `dev` used the `tests` key.
 - [x] Point-in-time recovery setting, with the table destroyed with its stack in every stage (decision 0002). The stage setting `pointInTimeRecovery` is on in `prod` and off in `dev`, template tests for both stages check that nothing is retained, and `npm run destroy:orders` removed the `dev` stack with its table. The recovery of a deployed `prod` table is tracked in the Phase 0 box.
 - [ ] Alarms: Lambda errors, API 5xx, DynamoDB throttles and system errors, Pipes failures.
-  - [x] Done: every function and the API have their alarms from the constructs, and the table has two (throttled requests and system errors). All 17 alarms of the `dev` stack exist and were in `OK` after the check.
+  - [x] Done: every function and the API have their alarms from the constructs, and the table has two (throttled requests and system errors). All 17 alarms of the `dev` stack existed and were in `OK` after the check. They are now created only when `ENABLE_ALARMS` is `true` (`docs/aws-setup.md`).
   - [ ] Remaining: the Pipes alarm (slice C).
 
 ### 3. Order placement

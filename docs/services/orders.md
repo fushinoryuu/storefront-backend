@@ -16,7 +16,7 @@ Three routes of the `v1` spec (`services/orders/openapi.yaml`), behind the `Stor
 - **Idempotency.** `Idempotency-Key` is required. The same key and body again return the first order, another body is a 409, and the key is remembered for 24 hours (`services/orders/src/place-order.ts`).
 - **The API** accepts the `tests` and `services` keys. `GET /v0/health` and `GET /v0/version` need no key, and `/v0/version` reports the spec versions (0.2.0 and 0.3.0 now).
 - **The table** has the keys, both indexes, TTL on `expiresAt` and a stream with new and old images. Nothing reads the stream yet. It has point-in-time recovery in `prod` and not in `dev`.
-- **Alarms:** the three of every function, the three of the API, and two on the table (throttled requests and system errors). All notify the alarm topic of the `Platform` stack.
+- **Alarms:** the three of every function, the three of the API, and two on the table (throttled requests and system errors). All notify the alarm topic of the `Platform` stack. They are created only when the stack is deployed with `ENABLE_ALARMS=true` ([aws-setup.md](../aws-setup.md)).
 
 Not built yet: the customer check (slice B), the events and the pipe (slice C), `listOrders`, `cancelOrder` and optimistic locking (slice D). Until slice B, an order is accepted for any customer id.
 
@@ -29,6 +29,8 @@ npm run deploy:platform -- -c stage=dev
 npm run deploy:orders -- -c stage=dev
 npm run destroy:orders -- -c stage=dev
 ```
+
+`ENABLE_ALARMS=true` in front of `deploy:orders` creates the alarms, and a later deploy without it removes them.
 
 `deploy:orders` deploys that stack alone, so it never changes `Platform`. A destroy of `Orders` deletes its table and every order in it (seen on `dev`, below).
 
