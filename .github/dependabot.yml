@@ -1,3 +1,5 @@
+# Version updates wait 7 days after a release (`cooldown`), so a bad release is usually found and pulled before it is proposed.
+# Security updates do not wait.
 version: 2
 
 updates:
@@ -7,6 +9,8 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
       # Each release of `@vitest/coverage-v8` needs exactly the same version of `vitest` (its peer dependency), so the two always move in one pull request.
       # It takes every update type, major included.
@@ -42,6 +46,8 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
       actions-minor-and-patch:
         update-types:
@@ -55,3 +61,5 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
